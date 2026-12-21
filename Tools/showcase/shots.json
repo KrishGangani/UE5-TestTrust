@@ -1,0 +1,47 @@
+{
+ "fps": 30,
+ "stills": [
+  {"name": "Full", "args": [], "cams": [
+   {"name": "P01_hall_wide", "loc": [1300, -350, 170], "look": [-800, 200, 80], "focal": 24, "fstop": 5.6, "focus": 1200},
+   {"name": "P02_west_high", "loc": [-1300, 700, 380], "look": [300, -300, 0], "focal": 20, "fstop": 5.6, "focus": 1500},
+   {"name": "P03_duck_low", "loc": [450, -420, 32], "look": [-300, 0, 35], "focal": 40, "fstop": 4, "focus": 350},
+   {"name": "P04_test_bench", "loc": [-300, 450, 150], "look": [-350, 860, 95], "focal": 40, "fstop": 4, "focus": 420},
+   {"name": "P05_rafters", "loc": [1300, -800, 470], "look": [-300, 300, 0], "focal": 18, "fstop": 8, "focus": 1200},
+   {"name": "P06_window_light", "loc": [-200, 400, 160], "look": [-400, -900, 150], "focal": 28, "fstop": 5.6, "focus": 900},
+   {"name": "P07_outside_in", "loc": [2400, -350, 160], "look": [0, -300, 80], "focal": 35, "fstop": 5.6, "focus": 1200},
+   {"name": "P08_floor_level", "loc": [1100, 450, 60], "look": [300, 0, 20], "focal": 28, "fstop": 4, "focus": 600},
+   {"name": "P09_shelves", "loc": [-900, -250, 140], "look": [-1390, -600, 100], "focal": 32, "fstop": 4, "focus": 600},
+   {"name": "P10_clock_window", "loc": [100, 330, 190], "look": [-120, 900, 230], "focal": 24, "fstop": 5.6, "focus": 600},
+   {"name": "P11_dartboard", "loc": [-500, 350, 40], "look": [-1400, -20, 110], "focal": 28, "fstop": 4, "focus": 500},
+   {"name": "P12_bench_tools", "loc": [-700, 600, 150], "look": [-800, 880, 90], "focal": 40, "fstop": 4, "focus": 300}
+  ]},
+  {"name": "Retake", "args": [],
+   "note": "Rendered after Full: the Full job was stopped by the queue's watchdog after 8 stills (its log is silent while Movie Render Queue renders), and still 03 had a duck right in front of the lens. P03 here is moved outside every patrol circle; P09-P12 are Full's cameras unchanged. make_stills.py raw reads the groups in order, so these replace Full's.",
+   "cams": [
+   {"name": "P03_duck_low", "loc": [450, -800, 32], "look": [-300, -100, 35], "focal": 40, "fstop": 4, "focus": 500},
+   {"name": "P09_shelves", "loc": [-900, -250, 140], "look": [-1390, -600, 100], "focal": 32, "fstop": 4, "focus": 600},
+   {"name": "P10_clock_window", "loc": [100, 330, 190], "look": [-120, 900, 230], "focal": 24, "fstop": 5.6, "focus": 600},
+   {"name": "P11_dartboard", "loc": [-500, 350, 40], "look": [-1400, -20, 110], "focal": 28, "fstop": 4, "focus": 500},
+   {"name": "P12_bench_tools", "loc": [-700, 600, 150], "look": [-800, 880, 90], "focal": 40, "fstop": 4, "focus": 300}
+  ]}
+ ],
+ "shots": [
+  {"name": "S1_approach", "seconds": 6.5, "args": [], "focal": 35, "fstop": 5.6, "focus": 1500,
+   "keys": [{"t": 0, "loc": [2700, -350, 175], "look": [0, -300, 80]}, {"t": 6.5, "loc": [1750, -350, 165], "look": [0, -300, 80]}]},
+  {"name": "S2_enter_high", "seconds": 7, "args": [], "focal": 20, "fstop": 5.6, "focus": 1200,
+   "keys": [{"t": 0, "loc": [1300, -780, 430], "look": [-500, 200, 0]}, {"t": 7, "loc": [650, -520, 380], "look": [-600, 250, 0]}]},
+  {"name": "S3_duck_track", "seconds": 6, "args": [], "focal": 35, "fstop": 5.6, "focus": 500,
+   "keys": [{"t": 0, "loc": [650, -830, 70], "look": [150, 0, 30]}, {"t": 6, "loc": [0, -830, 70], "look": [-500, 0, 30]}]},
+  {"name": "S4_bench", "seconds": 6, "args": [], "focal": 35, "fstop": 4, "focus": 380,
+   "keys": [{"t": 0, "loc": [-180, 520, 150], "look": [-260, 866, 95]}, {"t": 6, "loc": [-430, 540, 145], "look": [-350, 866, 95]}]},
+  {"name": "S5_shelves", "seconds": 5, "args": [], "focal": 32, "fstop": 4, "focus": 550,
+   "keys": [{"t": 0, "loc": [-950, -150, 130], "look": [-1390, -560, 100]}, {"t": 5, "loc": [-1020, -330, 130], "look": [-1390, -640, 100]}]},
+  {"name": "S6_crane", "seconds": 7, "args": [], "focal": 24, "fstop": 5.6, "focus": 700,
+   "keys": [{"t": 0, "loc": [0, -760, 60], "look": [0, 0, 30]}, {"t": 7, "loc": [0, -760, 430], "look": [0, 150, 0]}]},
+  {"name": "S7_pullback", "seconds": 7, "args": [], "focal": 20, "fstop": 5.6, "focus": 1200,
+   "keys": [{"t": 0, "loc": [-300, 250, 220], "look": [-900, -300, 20]}, {"t": 7, "loc": [1250, 780, 440], "look": [-500, -250, 0]}]}
+ ],
+ "live": {"name": "Live", "seconds": 120, "focal": 24, "fstop": 5.6, "focus": 1000,
+  "keys": [{"t": 0, "loc": [1250, -780, 300], "look": [0, 100, 0]}, {"t": 60, "loc": [-1250, -780, 300], "look": [0, 100, 0]},
+           {"t": 120, "loc": [1250, -780, 300], "look": [0, 100, 0]}]}
+}

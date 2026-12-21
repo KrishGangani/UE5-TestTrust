@@ -114,3 +114,47 @@ The end-state line and the `BenchEnd` line come from the first frame after the c
 | A file still mutated after a killed batch | Expected: the next `batch` restores every target file from `_pristine\` first | compare the file with `_pristine\` |
 
 Self-tests that need no Unreal: `python -I Tools\tt_mutants.py --selftest`, `python -I Tools\tt_mutate.py selftest`, `python -I Tools\csv_stats.py --selftest`, `python -I Tools\tt_gate.py selftest`.
+
+---
+
+## 9. Showcase media: how the real-time capture was checked (Stage B, 2026-12-21; media only)
+
+Nothing in this section is a result of the project. These are checks that the **recording** is honest and smooth. The numbers on screen in the gameplay video are that run's own and are labelled illustrative; every number in a caption or on a card is from 09.
+
+**Why a real-time capture at all.** Movie Render Queue frames contain no `stat` display and no on-screen messages (06 §25), and the injected cost is a game-thread cost that only shows as time. So the "Game" line and the director's status line exist only in a recording of the packaged Showcase build (`Build_Showcase\`, packaged by `package_showcase.bat`; the bench package `Build\` is not used and not changed).
+
+**Probe 1, the Showcase as built** (`capture_gameplay.py --probe`, queue job `20261221_160258_84db1c`, 7,800 CSV frames, 1920×1080, `t.MaxFPS 60`):
+
+| Injected | Frames | Frame time median / p99 | Game thread median | Render thread median | GPU median |
+|---|---|---|---|---|---|
+| 0 ms | 3,291 | 42.81 / 58.17 ms | 2.86 ms | 42.78 ms | 23.68 ms |
+| +1.0 ms | 1,100 | 42.91 / 52.22 ms | 2.68 ms | 42.87 ms | 23.11 ms |
+
+- **About 23 fps, render-thread bound.** Every frame was over 25 ms. The CSV's largest render-thread entry was `Exclusive/RenderThread/RenderShadows`, 20.8 ms median, with 987 shadow-depth draw calls per frame: the project keeps the engine default `r.Shadow.Virtual.Enable=0` (`VirtualShadowMapArray.cpp:160-162`), so the twelve shadow-casting local lights (four lamps, eight panel lights) render classic shadow maps of the hall every frame.
+- **The per-step split of this probe is wrong.** It guessed each frame's step by summing frame times from the CSV's first row; the CSV starts with the loading frames, so the guess was seconds off, and the game-thread medians did not rise with the injected cost. Fixed by the director's CSV column `TTShowcaseInjectedMs` (05 N1, 07). Probes 2 and 3 use it.
+
+**Probe 2, virtual shadow maps for this process** (`--cvars r.Shadow.Virtual.Enable=1`, job `20261221_161309_b3880c`): frame time median 17.05 ms, p99 31.44 ms at 0 ms injected; 553 of 2,239 frames over 25 ms. Render thread 10.81 ms median; now GPU-bound (16.77 ms median).
+
+**Probe 3, also the High scalability groups for GI, reflections and shadows** (`--cvars r.Shadow.Virtual.Enable=1,sg.GlobalIlluminationQuality=2,sg.ReflectionQuality=2,sg.ShadowQuality=2,r.GPUCsvStatsEnabled=1`, job `20261221_161624_f97785`):
+
+| Injected | Frames | Frame time median / p99 / max | Game thread median | GPU median / p99 | Frames over 25 ms |
+|---|---|---|---|---|---|
+| 0 ms | 2,071 | 16.67 / 18.02 / 23.31 ms | 1.74 ms | 13.60 / 18.58 ms | 0 |
+| +0.25 ms | 600 | 16.66 / 17.05 / 19.54 ms | 1.95 ms | 12.83 / 18.08 ms | 0 |
+| +0.5 ms | 600 | 16.66 / 17.28 / 18.74 ms | 2.21 ms | 14.04 / 18.58 ms | 0 |
+| +1.0 ms | 600 | 16.67 / 18.93 / 21.67 ms | 2.79 ms | 14.21 / 19.37 ms | 0 |
+
+- With the frames sorted by the director's own column, the game-thread median rises with the injected cost (+0.21, +0.47, +1.05 ms over the 0 ms step). That is the mechanism the video shows; it is not a gate result (the gate's rates are in 09 S5).
+- The largest GPU pass was `GPU/Lights` (5.79 ms median). 65 of the last 3,700 frames took over 17.5 ms and 4 over 20 ms; none over 33.4 ms. Good enough for a 60 fps take: a frame that misses the 16.7 ms slot is shown once, a little late, not repeated.
+- **These four settings are the take's only render changes**, set with `-dpcvars=` for that process (`DeviceProfileManager.cpp:737-768`; 06 §26). The 4K cinematic frames use the project's own settings, so the gameplay video's shadows and GI differ slightly from the film's.
+
+**The take** (`capture_gameplay.py --cvars r.Shadow.Virtual.Enable=1,sg.GlobalIlluminationQuality=2,sg.ReflectionQuality=2,sg.ShadowQuality=2`, job `20261221_161906_634dc3`). The game ran one full loop of steps (66 s of world time) as warm-up; recording started at the second start of step 0. 60 s of the window were recorded with Windows Graphics Capture at the display's 165 Hz (`gameplay_raw.mkv`, every presented frame once with its time stamp). The CSV profiler was off in the take: a running capture draws its own frame counter on screen.
+
+**Verified on the files** (`make_videos.py retime` → `gameplay_60.json`; `gameplay` → `gameplay_repeats.json`):
+- Raw capture: 3,557 frames in 59.98 s. The first 1.2 s are dropped (`TRIM`): Windows Graphics Capture started with a 291 ms stall at 0.04 s.
+- 3,478 game frames written at 60 fps for 58.0 s of video (58.38 s of real time); 56 to 62 game frames per real second.
+- Gaps between presented frames: mean 16.78 ms, p99 31.0 ms, max 37.0 ms (up to six 165 Hz refreshes), except **one frame of 48 ms** at 17.08 s of the video (inside the +1.0 ms step), which is held for its real length (3 output frames).
+- Finished file `TestTrust_Gameplay_1080p60.mp4`: **2 repeated frames of 3,359 checked (0.06 %), longest run 2.** The smoothness rule (under 2 %, no run of 3) holds; the two repeats are the held 48 ms frame.
+- Step labels come from the game's own log lines; on frames of each step the label matches the status line's "injected game-thread cost" (checked at 4, 12, 33 and 53 s).
+
+**How to repeat it.** Package the Showcase (`package_showcase.bat`, through the queue), then `capture_gameplay.py --probe --cvars …` through the queue and read the per-step lines; then the same without `--probe`; then `make_videos.py retime` and `gameplay`. If the probe shows frames over 25 ms in any step, lower render cost further with `--cvars` (per process only) before recording.

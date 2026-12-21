@@ -35,3 +35,9 @@ _wip/
 
 # Portfolio export for Google Drive (images, video, description); not part of the repository.
 Portfolio/
+
+# Showcase media pipeline: downloaded CC0 source art (re-fetch with Tools/fetch_assets.py), the imported Showcase
+# content (rebuilt by Tools/showcase/*.py) and the separate Showcase package. Large and reproducible, so never committed.
+TestTrust/ArtSource/
+TestTrust/Content/Showcase/
+Build_Showcase/

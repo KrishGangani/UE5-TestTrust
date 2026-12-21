@@ -1,0 +1,429 @@
+{
+ "dest": "../TestTrust/ArtSource",
+ "assets": [
+  {
+   "source": "polyhaven",
+   "id": "autumn_meadow",
+   "kind": "hdri",
+   "res": "4k",
+   "format": "hdr"
+  },
+  {
+   "source": "polyhaven",
+   "id": "rubber_duck_toy",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "WoodenTable_03",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "steel_frame_shelves_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "steel_frame_shelves_02",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "metal_tool_chest",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "Barrel_02",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "cardboard_box_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "CheeseBox_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "can_rusted",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "cleaner_tin_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "spray_paint_bottles",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "multi_cleaner_5_litre",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "plastic_bottle_gallon",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "small_oil_can_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "lubricant_spray",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "all_purpose_cleaner",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "Drill_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "bench_vice_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "hand_plane_no4",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "handsaw_wood",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "wooden_hammer_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "measuring_tape_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "flathead_screwdriver",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "ratchet_wrench",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "Television_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "desk_lamp_arm_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "ladder_sectioned_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "compost_bags",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "wooden_stool_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "garden_gnome",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "dartboard",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "garden_hose_wall_mounted_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "watering_can_metal_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "tire_pump",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "power_box_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "planter_box_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "rusted_spade_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "sledgehammer_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "wicker_basket_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "planter_pot_clay",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "wooden_bookshelf_worn",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "plastic_monobloc_chair_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "garden_gloves_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "retro_multimeter",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "circuit_board",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "vintage_microscope",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "wall_clock",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "mounted_fluorescent_lights",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "hanging_industrial_lamp",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "drill_press_01",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "tool_cart",
+   "kind": "model",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "concrete_floor_worn_001",
+   "kind": "texture",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "concrete_wall_004",
+   "kind": "texture",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "brown_planks_05",
+   "kind": "texture",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "corrugated_iron_02",
+   "kind": "texture",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "fine_grained_wood",
+   "kind": "texture",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "polyhaven",
+   "id": "brown_mud_dry",
+   "kind": "texture",
+   "res": "2k",
+   "format": "gltf"
+  },
+  {
+   "source": "url",
+   "id": "park_ambience_birds",
+   "url": "https://opengameart.org/sites/default/files/park_ambience_birds.wav",
+   "file": "park_ambience_birds.wav",
+   "license": "CC0 1.0",
+   "author": "Thimras",
+   "page": "https://opengameart.org/content/park-ambiences"
+  },
+  {
+   "source": "url",
+   "id": "calm_piano_vaporware",
+   "url": "https://opengameart.org/sites/default/files/003_Vaporware_2.mp3",
+   "file": "003_Vaporware_2.mp3",
+   "license": "CC0 1.0",
+   "author": "The Cynic Project (cynicmusic.com)",
+   "page": "https://opengameart.org/content/calm-piano-1-vaporware"
+  }
+ ]
+}

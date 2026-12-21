@@ -43,6 +43,7 @@
 - the mutation report (HTML page) before and after the test improvements;
 - the gate chart and the false-positive / detection table, against the naive gates;
 - a short screen capture of one batch running through the machine's job queue.
+- **Made in Stage B (2026-12-21), media only:** a 4K cinematic and a 1080p60 real-time recording of the Showcase scene, 4K stills and annotated stills ([Media/README.md](../Media/README.md)). The screen capture of a batch was not made.
 
 ## G. Portfolio presentation (produced in Phase 10)
 

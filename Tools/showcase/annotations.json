@@ -1,0 +1,99 @@
+{
+  "project": "TestTrust",
+  "accent": "#FFC440",
+  "out_dir": "../../Portfolio/Screenshots/Annotated",
+  "shots": [
+    {
+      "input": "../../Portfolio/Screenshots/Raw/01_hall_wide.png",
+      "name": "01_hall_annotated",
+      "kicker": "Unreal Engine 5.8  ·  C++ and Python  ·  Test effectiveness",
+      "title": "All tests green. Would one catch a bug?",
+      "body": "TestTrust plants one small bug at a time in UE5-UpdateBudget's scheduler, rebuilds, runs the suite and counts the bugs no test noticed. The ducks are the gate's bench workload; every number is from the bench.",
+      "metrics": [
+        {
+          "value": "92.1% → 100%",
+          "label": "mutation score"
+        },
+        {
+          "value": "3",
+          "label": "survivor tests added"
+        }
+      ],
+      "position": "bottom-left"
+    },
+    {
+      "input": "../../Portfolio/Screenshots/Raw/04_test_bench.png",
+      "name": "02_mutation_annotated",
+      "kicker": "Mutation runner  ·  39 mutants  ·  a snapshot, never the target's repository",
+      "title": "Plant a bug. See whether a test fails.",
+      "body": "Six operator families: relational, arithmetic, logical, condition, boolean, statement deletion. Each mutant is built incrementally and the suite runs headless; the fate comes from the exit code and the JSON report.",
+      "metrics": [
+        {
+          "value": "13.9 s",
+          "label": "median cost per mutant, 106 mutants"
+        },
+        {
+          "value": "0",
+          "label": "runner errors; 14 of 14 fates repeat"
+        }
+      ],
+      "position": "bottom-left"
+    },
+    {
+      "input": "../../Portfolio/Screenshots/Raw/03_duck_low.png",
+      "name": "03_workload_annotated",
+      "kicker": "The gate's workload  ·  deterministic",
+      "title": "The same frame, run after run.",
+      "body": "On the bench, 1,000 agents sense, decide and act on the game thread every frame. A fixed seed gives the same start and end state in every run, so a slower run means slower code, not different work.",
+      "metrics": [
+        {
+          "value": "143 of 143",
+          "label": "gate runs valid"
+        },
+        {
+          "value": "1 hash",
+          "label": "end state, identical in all 143"
+        }
+      ],
+      "position": "bottom-left"
+    },
+    {
+      "input": "../../Portfolio/Screenshots/Raw/10_clock_window.png",
+      "name": "04_gate_annotated",
+      "kicker": "Frame-time gate  ·  one packaged run against a 10-run baseline",
+      "title": "Slower, or just noise?",
+      "body": "The rule: median + max(0.10 ms, 3 × MAD) on the run's median and p95 game-thread time. Its detection and false-positive rates were measured on injected and unchanged runs, 32 each.",
+      "metrics": [
+        {
+          "value": "100%",
+          "label": "caught at +1.0 ms"
+        },
+        {
+          "value": "88–94%",
+          "label": "at +0.5 ms"
+        },
+        {
+          "value": "≈ 12 s",
+          "label": "per decision"
+        }
+      ],
+      "position": "bottom-left"
+    },
+    {
+      "input": "../../Portfolio/Screenshots/Raw/11_dartboard.png",
+      "name": "05_honest_annotated",
+      "kicker": "Honest result  ·  targets fixed before the code",
+      "title": "Reliable at 1.0 ms. Not at 0.25 ms.",
+      "body": "At +0.25 ms (4.3% of the frame's game thread) single runs are caught 41–56% of the time. False positives meet the 5% target only against the stored baseline (3.1%; 15.6% interleaved). Gate v2 is built but not yet measured.",
+      "position": "bottom-left"
+    },
+    {
+      "input": "../../Portfolio/Screenshots/Raw/09_shelves.png",
+      "name": "08_survivors_annotated",
+      "kicker": "Survivors  ·  what the tests missed",
+      "title": "Three survivors, three real gaps.",
+      "body": "A survivor is a planted bug no test noticed. One more was reviewed as equivalent: no input can tell it from the original, so it is left out of the score. The three new tests were applied to a snapshot only.",
+      "position": "bottom-left"
+    }
+  ]
+}

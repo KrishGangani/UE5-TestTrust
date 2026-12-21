@@ -1,0 +1,19 @@
+{
+ "project": "TestTrust",
+ "accent": "#FFC440",
+ "out_dir": "../../Portfolio/Fiverr",
+ "images": [
+  {"input": "../../_wip/cover_source.png", "name": "01_cover", "focus": [0.5, 0.5],
+   "kicker": "Unreal Engine 5 · C++ · Testing",
+   "title": "TestTrust",
+   "subtitle": "Do the tests catch bugs? Is the build slower?",
+   "metrics": [{"value": "92.1% → 100%", "label": "mutation score, 3 new tests"},
+               {"value": "13.9 s", "label": "median cost per mutant"},
+               {"value": "100%", "label": "gate catches +1.0 ms"}]},
+  {"input": "../../Portfolio/Screenshots/Raw/04_test_bench.png", "name": "02_mutation", "focus": [0.45, 0.5],
+   "caption": "Mutation testing: plant one bug at a time, see whether a test fails"},
+  {"input": "../../Portfolio/Screenshots/Annotated/09_before_after.png", "name": "03_before_after", "focus": [0.5, 0.5]},
+  {"input": "../../Portfolio/Screenshots/Raw/07_outside_in.png", "name": "04_shed", "focus": [0.5, 0.5],
+   "caption": "The Test Shed, the Showcase scene. Art: Poly Haven (CC0)"}
+ ]
+}

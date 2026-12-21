@@ -12,6 +12,8 @@
 | F | Phase 5, S2 (the workload) | `TTWorkloadBrainComponent.h/.cpp`, `TTWorkloadAgent.h/.cpp`, `TTWorkloadSubsystem.h/.cpp` |
 | G | Phase 5, S3 (the gate tools) | `Tools\run_bench.py`, `Tools\tt_gate.py` |
 | H | Phase 5, S7 (survivor tests as a patch) | `mutation\patches\updatebudget_boundary_tests.patch`, `tt_mutate.apply_patch()`, `mutation\updatebudget_after.json` |
+| N | Stage B, 2026-12-21 (Showcase director, media only) | `TTShowcaseDirector.h/.cpp` |
+| S | Stage B, 2026-12-21 (Showcase media pipeline, media only) | `Tools\fetch_assets.py`, `Tools\annotate.py`, `Tools\fiverr_kit.py`, `Tools\package.bat` (one line), `Tools\showcase\*` |
 
 ---
 
@@ -586,3 +588,198 @@ A unified diff against UE5-UpdateBudget's `UpdateBudgetSchedulerTests.cpp` at `b
 | `patch_selftest()` (in `selftest`) | **Code review:** the ceiling trick had been tested only by hand. The self-test applies an LF patch with a space in its path to a CRLF file inside `Tools\_work\`, checks that the file changed and this repository's `git status` didn't, and that applying it twice raises |
 | `main()` removes `GIT_DIR` and `GIT_WORK_TREE` | **Altitude review:** an inherited value would redirect every git call of the runner (the snapshot's `git archive` too), not only the patch, so it is cleared once for the whole process instead of in `apply_patch` |
 | After the reviews | The final code re-applied the patch to a copy of the S6 snapshot's test file: same SHA-256, same target, and a byte-identical result to the file the S7 campaign measured |
+
+---
+
+## Part N · The Showcase director (game module, media only, 2026-12-21)
+
+### N1. `TTShowcaseDirector.h` / `.cpp`: the gate's workload agents, dressed, with a scheduled injected cost
+
+The Showcase map (Part S) is a dressed scene for screenshots and videos: a timber test shed on an autumn morning. This actor spawns **the gate's own workload class** (`ATTWorkloadAgent` with its `UTTWorkloadBrainComponent`, unchanged: patrol circle, view-cone check against the player's camera, Patrol ↔ Alert, the calibrated compute step, Part F) and gives each agent a rubber-duck prop. It can also inject the **probe's own busy-wait** (`FTTInjectionSchedule::Spin`, Part E) on the game thread in timed steps, so the real-time recording shows what the gate's injected runs do. Nothing in the bench path places or references it: the bench world is `/Engine/Maps/Templates/Template_Default`, and `UTTWorkloadSubsystem` / `UTTProbeSubsystem` exist only with `-TTAgents` / `-TTProbe`, which no Showcase run passes.
+
+**The header**
+
+| Line(s) | What, why, and what breaks if it changes |
+|---|---|
+| `#include "GameFramework/Actor.h"`, `#include "TTShowcaseDirector.generated.h"` | The base class, and the file UHT writes for this class's reflection. The generated include must be the last include, or UHT stops with an error |
+| `class ATTWorkloadAgent; class UStaticMesh;` | Forward declarations: the header only holds pointers to these, so it does not need their headers. That keeps every file that includes this header from recompiling when the agent's header changes |
+| `UCLASS() class ATTShowcaseDirector : public AActor` | **A placed actor, not a subsystem.** The centres, the prop and the steps belong to one dressed map and are saved with it (the scene script writes them). A world subsystem would exist in every world, the bench world included, and would need its own "not here" rule. No `Blueprintable`: nothing derives from it. No module API macro: nothing outside the game module uses the class |
+| `GENERATED_BODY()` | The code UHT generates (constructors for reflection, `StaticClass`, …) goes here |
+| `virtual void Tick(float DeltaSeconds) override;` (public), `virtual void BeginPlay() override;` (protected) | The two engine hooks used, with the same access the engine gives them. `override` makes the compiler check the signature |
+| `void ReadCommandLine(); void SpawnAgents(); int32 StepAt(double) const; void ShowStatusLine() const;` | Private helpers, one job each. `StepAt` and `ShowStatusLine` are `const`: they only read |
+| `UPROPERTY(EditAnywhere, Category = "Showcase") TObjectPtr<UStaticMesh> AgentMesh;` | The prop. A **hard** reference on purpose: cooking the live map cooks the duck with it. `EditAnywhere` so the scene script (`set_editor_property`) and the Details panel can set it per placed instance. Not `BlueprintReadWrite`: no Blueprint reads it |
+| `FTransform AgentMeshTransform;` | Where the prop sits under the agent's root. The script computes it from the mesh's bounds: centred over the root, its lowest point on the floor, scale 1.6, and yaw −90° so the duck's beak (its +Y in the scan) points along the agent's +X, the walking direction |
+| `TArray<FVector> Centers;`, `TArray<float> Phases;` | One patrol-circle centre and start angle (radians) per agent, computed by the scene script so that no two ducks can ever meet (Part S, S5). `float` because `InitPatrol` takes a `float` phase |
+| `TArray<float> InjectSteps;`, `float StepSeconds = 12.f` (`ClampMin 1`), `float FirstStepSeconds = 0.f` (`ClampMin 0`) | The step plan: milliseconds per frame for each step, how long each step lasts in world seconds, and when the first one starts. **Empty by default**, so the stills and camera moves render the workload with nothing injected. `ClampMin` makes the editor refuse a step shorter than a second |
+| `UPROPERTY(Transient) TArray<TObjectPtr<ATTWorkloadAgent>> Agents;` | The spawned agents. `UPROPERTY` so the garbage collector sees the references (a raw `TArray<ATTWorkloadAgent*>` would not keep them visible to it); `Transient` so they are never saved into the map |
+| `int32 MaxAgents = -1; bool bHud = false; int32 Step = INDEX_NONE; double LastSpentMs = 0.0;` | Run state from the command line and the tick. Plain members, no `UPROPERTY`: none is an object reference and nothing edits or saves them. `INDEX_NONE` (−1) means "no step yet", so the first tick always logs |
+
+**The source**
+
+| Line(s) | What, why, and what breaks if it changes |
+|---|---|
+| `#include "TTProbeWindow.h"` | `FTTInjectionSchedule::Spin`, exported from the `TestTrustProbe` plugin (`UE_API`). The game module already depends on the plugin privately (`TestTrust.Build.cs`); no build file changed |
+| `#include UE_INLINE_GENERATED_CPP_BY_NAME(TTShowcaseDirector)` | Includes UHT's generated `.gen.cpp` into this file (the UE 5 pattern the project's other classes use), so it compiles in the same unit |
+| `DEFINE_LOG_CATEGORY_STATIC(LogTTShowcase, Log, All);` | A log category private to this file (06 §15). The capture script reads its "Showcase: inject …" lines from the packaged game's log |
+| Constructor: `PrimaryActorTick.bCanEverTick = true; PrimaryActorTick.TickGroup = TG_PostPhysics;` | The director ticks for three things: the step clock, the upright props and the injected cost. **`TG_PostPhysics`, after the brains** (`TG_PrePhysics`, Part F): the upright fix must come after the brain has set the rotation in the same frame, or the frame would be drawn tilted. The injected cost lands in the same frame either way |
+| `RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));` | Gives the placed actor a transform; it has no visual of its own |
+| `BeginPlay`: `ReadCommandLine(); SpawnAgents();`, then one `UE_LOG(... Display, "Showcase: %d agents; injected steps [%s] ms, %.1f s each from %.1f s.")` | The setup line in every log, so a render or capture log says what it ran with. `Display` verbosity so a packaged Development build writes it |
+| `ReadCommandLine`: `FParse::Value(CommandLine, TEXT("TTShowcaseSteps="), StepsText, false)` | **`false` = do not stop at a comma:** with `bShouldStopOnSeparator = false` the value ends only at white space (`Parse.cpp:299`), so `0,1,0,0.5` arrives as one string. With the default (`true`) only `0` would be read |
+| `StepsText.ParseIntoArray(Parts, TEXT(","))` and `FMath::Clamp(FCString::Atof(*Part), 0.f, 100.f)` | One step per entry, clamped to the probe's own 0–100 ms range (`TTProbeSubsystem.cpp`), so a typo can't freeze the game in a minutes-long busy-wait |
+| `FParse::Value(…"TTShowcaseStepSeconds="…)`, `"TTShowcaseFirstStep="`, `"TTShowcaseAgents="`; `FParse::Param(…"TTShowcaseHud")` | Optional overrides. `FParse::Value` leaves the variable unchanged when the switch is absent, so the map's saved values are the defaults. `FParse::Param` is for a switch without a value |
+| `StepSeconds = FMath::Max(StepSeconds, 1.f); FirstStepSeconds = FMath::Max(FirstStepSeconds, 0.f);` | The `ClampMin` metadata only guards the editor, not the command line. A zero step length would divide by zero in `StepAt` |
+| `SpawnAgents`: `Count = MaxAgents < 0 ? Centers.Num() : FMath::Min(MaxAgents, Centers.Num())` | All agents by default; `-TTShowcaseAgents=0` gives an empty floor |
+| `World->SpawnActorDeferred<ATTWorkloadAgent>(…, ESpawnActorCollisionHandlingMethod::AlwaysSpawn)` | **The workload subsystem's own pattern** (`TTWorkloadSubsystem.cpp`, 06 §18): deferred, so the patrol is set **before** `BeginPlay`. `AlwaysSpawn`: the agents have no collision to resolve, and an adjusted spawn would move a circle |
+| `Brain->InitPatrol(Centers[Index], Phases.IsValidIndex(Index) ? Phases[Index] : 0.f); Agent->FinishSpawning(FTransform(Brain->GetPatrolPosition(0.0)));` | The circle and start angle, then the agent is finished **at the point where its patrol starts**, so the first frame does not show it jumping from the centre. `IsValidIndex` lets a short `Phases` array fall back to 0 |
+| `Cast<UStaticMeshComponent>(Agent->GetRootComponent())`; `Root->SetStaticMesh(nullptr); Root->SetRelativeScale3D(FVector::OneVector);` | The agent's own visual is its root cube at scale 0.5. The cube is emptied (the component stays: it is the root the brain moves) and the scale reset, so the prop's transform is relative to an unscaled parent. `Cast` returns null rather than crashing if the class ever changes its root |
+| `NewObject<UStaticMeshComponent>(Agent, TEXT("ShowcaseProp"))`, `SetStaticMesh`, `SetCollisionEnabled(NoCollision)`, `SetupAttachment(Root)`, `SetRelativeTransform(AgentMeshTransform)`, `RegisterComponent()` | A runtime component owned by the agent (the agent as outer keeps it alive with the agent). **Attached to the root, so it follows every move and turn the brain makes** without any per-frame code. No collision: nothing should collide. `RegisterComponent` creates its render state; without it nothing is drawn |
+| `StepAt`: `INDEX_NONE` before `FirstStepSeconds` or with no steps; else `FloorToInt32((t − First) / StepSeconds) % Num` | Which step holds now, looping over the list |
+| `Tick`: `if (NewStep != Step) { Step = NewStep; UE_LOG(…"Showcase: inject %.2f ms (step %d) at %.2f s"…) }` | One log line per change, with the step's size, its index and the world time. **The capture script places the video's labels at these times** (it reads them with a regular expression and turns their log time stamps into capture times) |
+| The upright loop: `if (Rotation.Pitch != 0.0 \|\| Rotation.Roll != 0.0) Agent->SetActorRotation(FRotator(0.0, Rotation.Yaw, 0.0));` | An Alert agent faces the camera **including pitch** (Part F), which would tip a duck into the floor. The yaw is kept, so the turn towards the camera still shows. Presentation only: the brain sets the full rotation again next frame and never reads it back, so its decisions and its cost are unchanged. The test skips agents already upright (`SetActorRotation` would still move components) |
+| `LastSpentMs = Ms > 0.0 ? FTTInjectionSchedule::Spin(Ms) : 0.0;` | **The gate's injected regression, the same call.** `Spin` busy-waits until `Ms` milliseconds have passed and returns what it really took. On the game thread, after the brains, every frame of the step |
+| `#include "ProfilingDebugging/CsvProfiler.h"`; `CSV_CUSTOM_STAT_GLOBAL(TTShowcaseInjectedMs, static_cast<float>(Ms), ECsvCustomStatOp::Set);` | **Added after the first capture probe.** One CSV profiler column, `TTShowcaseInjectedMs`, holding this frame's injected milliseconds (`CsvProfiler.h:161`; `Set` = the frame's value is the last one written). The probe (`capture_gameplay.py --probe`) sorts frames by step with it. The first probe guessed each frame's step by summing frame times against the step plan; the CSV starts with the map's loading frames, so the guess was seconds off (its game-thread medians did not rise with the injected cost). In a build without the CSV profiler the macro is empty (`CsvProfiler.h:186`). The bench's probe plugin has its own CSV category; this column is global because the director is not part of that plugin |
+| `if (bHud) ShowStatusLine();` | The status line only when asked: stills and camera moves are clean |
+| `ShowStatusLine`: sums `GetStateChanges()` over the agents, then `GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()), 0.f, FColor::White, Line)` | One line: agents, Patrol/Alert changes so far, the injected cost and what the spin really took. **Keyed by the actor's unique id**, so the line is replaced each frame, not stacked; `0.f` seconds = shown for this frame only. Movie Render Queue does not draw on-screen messages, so the line exists only in the real-time capture |
+
+**Weaknesses.**
+- **The spin is one block per frame.** The gate's injected runs call the same function once per frame on the game thread after the workload's tick too (from `UTTProbeSubsystem::Tick`, `TTProbeSubsystem.cpp:110`; the director calls it from `TG_PostPhysics`, a slightly different point of the same frame). A real regression would be spread over many functions.
+- **The upright fix writes each Alert agent's rotation a second time per frame.** A few hundred nanoseconds for 28 agents; in the bench it does not exist, because the bench never spawns this actor.
+- **No automated test covers the director.** The 16 automation tests are the probe's, the workload's and the sample's. Its evidence is the packaged capture's log and frames (09, media section). It is media-only code that no bench or gate run loads, but a regression in it would be found by eye, not by a test.
+- The status line's numbers are this run's own and illustrative; every video says so.
+
+---
+
+## Part S · The Showcase media pipeline (`Tools\fetch_assets.py`, `Tools\annotate.py`, `Tools\fiverr_kit.py`, `Tools\showcase\*`; Stage B, 2026-12-21)
+
+**Media only.** Nothing here produces or changes a result. The probe plugin, the workload, the bench map (`/Engine/Maps/Templates/Template_Default`), the bench configs and the bench package (`Build\`) are untouched, and every number in the media is copied from a bench result in 09. The pipeline exists so the screenshots and videos can be rebuilt from git: the art is downloaded and checked against pinned hashes, and the map, materials, cameras and presets are written by scripts. The generated content (`TestTrust\Content\Showcase\`), the art (`TestTrust\ArtSource\`) and the Showcase package (`Build_Showcase\`) are git-ignored. The pipeline was copied from UE5-SpawnPacer's and adapted; nothing in it refers to another project's folder.
+
+`fetch_assets.py` → `ue_import_assets.py` → `ue_build_scene.py` → `ue_build_sequences.py` → `run_mrq.py` / `render_shots.py` → `package_showcase.bat` → `capture_gameplay.py` (`--probe`, then a take) → `make_videos.py` (`cards`, `retime`, `gameplay`, `cinematic`) → `make_stills.py` (`raw`, `debug`, `compare`, `cover`, `annotated`) → `fiverr_kit.py`
+
+**Decisions recorded here** (the "why" of the scene):
+- **Theme: "The Test Shed".** A timber-and-concrete workshop on an autumn morning: low sun through the south windows, workbenches with test gear, shelves of cans and boxes, a painted test floor in the middle. TestTrust is about whether tests and a performance gate can be trusted, so the picture is a test bench. A different place and light from UE5-UpdateBudget's blue-hour lake and UE5-SpawnPacer's sunset cove.
+- **The gate's own workload, dressed.** The agents on the floor are `ATTWorkloadAgent`s with their `UTTWorkloadBrainComponent`, unchanged (Part F): they patrol, check the camera against their view cone and switch Patrol ↔ Alert every frame. The director (Part N) only swaps their cube for a rubber duck. 28 of them, not the bench's 1,000: that is what the floor holds without two ducks ever touching (S5).
+- **What the real-time run shows is the gate's own regression.** The director injects the probe's busy-wait (`FTTInjectionSchedule::Spin`, the call the gate's injected runs make) in steps of 0, 1.0, 0, 0.5, 0, 0.25 ms. The bench numbers in the captions are the gate's detection rates for exactly those sizes (09 S5).
+- **The bench path is not touched.** Lumen and mesh distance fields are turned on only for the Showcase (its post-process volume; `-ini:` per process; `-AdditionalCookerOptions` for its cook). The editor plugins the scripts need are switched on per process and are not in the `.uproject`. The bench package script now names its map (S7), so a future bench package can't pick up the Showcase art.
+
+### S1. `Tools\fetch_assets.py`, `Tools\assets_manifest.json`, `Tools\assets_lock.json`, `CREDITS.md`
+
+`fetch_assets.py` is the portfolio's shared tool, copied unchanged from UE5-UpdateBudget.
+
+| Part | Why |
+|---|---|
+| `assets_manifest.json`: 60 entries: 1 HDRI (`autumn_meadow`), 51 glTF models at 2k, 6 texture sets at 2k, 2 audio files by URL | Written by hand; one entry per asset the scene uses |
+| Only CC0 sources: Poly Haven by source; a `url` entry must state `CC0 1.0` or `Public Domain` | Each `url` entry's page was read before adding it: both audio files are CC0 on their OpenGameArt pages (Thimras's "Park ambiences" and The Cynic Project's "Calm Piano 1 (Vaporware)") |
+| `assets_lock.json`: size and SHA-256 of every file, pinned on first download | A later fetch that gets different bytes stops with an error instead of silently changing the art |
+| `CREDITS.md`, generated from the manifest | One row per asset with author, licence and link. CC0 needs no attribution; it is given anyway. Its shared sentence about Epic's mannequins says "where characters appear": none appear in TestTrust's scene |
+
+### S2. `ue_python.bat`
+
+Runs one editor Python file as a commandlet: `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<file>" -EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities,SequencerScripting,MovieRenderPipeline -unattended -nosplash -nullrhi -nosound`. The commandlet parses `-Script=` itself (`PythonScriptCommandlet.cpp:15-38`); `-EnablePlugins=` turns plugins on for this process only (`PluginManager.cpp:1546`). **The `.uproject` is unchanged:** an enabled Movie Render Queue plugin makes every cook try to cook its editor-only widgets (found in UE5-UpdateBudget). **`unreal.log` output goes to `TestTrust\Saved\Logs\TestTrust.log`, not to the queue's job log:** a 10-second job with no script output in its log is normal, and the project log is where a Python error shows (07, Showcase table).
+
+### S3. `ue_import_assets.py`
+
+| Part | Why |
+|---|---|
+| `scan_paths_synchronous(["/Game", "/Interchange"], True)` first | A commandlet does not scan the asset registry up front; without it the engine's pipeline assets are "not found" |
+| A copy of Epic's default glTF pipeline, `PL_ShowcaseGLTFCombined`: parts combined into one static mesh, `build_nanite = True`, no collision, `force_all_mesh_as_type = IFMT_STATIC_MESH` (`InterchangeGenericAssetsPipelineSharedSettings.h:71`) | One mesh per prop, because one mesh component shows one mesh. Forcing static meshes matters for the vice, the tool chest, the power box and the desk lamp, which are rigged: without it they import as skeletal meshes. A copy, so the engine's asset is never changed |
+| `ImportAssetParameters.override_pipelines = [the copy, DefaultGLTFPipeline]`, `import_asset` | The documented way to run a custom pipeline stack from script |
+| `TEXTURE_SETS` (concrete floor, concrete wall, brown planks, corrugated iron, fine-grained wood, dry mud): imported as plain textures | A Poly Haven texture set's glTF is only a preview sphere; the scene script builds its own materials from the colour, normal and roughness maps |
+| Normal maps → `TC_NORMALMAP`; linear data maps → `srgb = False` | Interchange can't tell from a file name that a JPG holds normals or roughness; wrong settings shade the surface wrongly |
+| `Saved/showcase_import_report.json` | Every mesh's bounds and material slots: the scene script places every prop from its bounds |
+
+### S4. `ue_build_scene.py`: the map `/Game/Showcase/Maps/Showcase`
+
+Deletes and rebuilds every material and the whole map on each run, so the scene is defined by this file. Units are centimetres; the hall's inside is X −1400..1400, Y −900..900, floor at Z 0, roof at Z 520.
+
+| Part | Why |
+|---|---|
+| `texture_set(asset_id)`: the colour map is `_diff_2k` or `_col_2k`; roughness is `_rough_2k` (R) or the packed `_arm_2k` (G channel) | Poly Haven names maps differently per set; `fine_grained_wood` has `_col_` and no `_rough_` map. **Found by a failed build:** the first version assumed `_diff_` and stopped with an asset-not-found error (07) |
+| `make_surface`: world-space UVs at a tile size per surface, an optional tint and roughness range, an optional paint band | Walls and floors are big boxes; world UVs keep the texture at one scale on every box |
+| `make_sky`: unlit, two-sided, `is_sky`, the HDRI cube rotated by `SKY_YAW` | The sky the windows show; one rotation turns it so the HDRI's sun stands where the directional light is |
+| `long_wall`, `end_walls`, `roof`: a concrete plinth to the sills, planks above, five windows per long wall (`WINDOWS_X`), beams every 280 cm (`BAY`), skylights over bays 3 and 6, an east door | A hall that is lit from the side and above: the light shafts in the volumetric fog are what reads as "morning" |
+| `agent_layout()`: patrol centres on a jittered 9 × 4 grid (`GRID`, `AREA`, `JITTER`, seed 7), one start angle per agent | **No two ducks can ever meet.** All agents turn at the same angular speed on circles of the same radius R (the brain's own `PatrolRadius`, 300 cm). Two agents with a phase difference d are offset by the centres' vector D plus a vector of fixed length L = 2R·sin(d/2) that turns round, so their distance never drops below \| \|D\| − L \|. A start angle is accepted only if that bound is at least `MIN_GAP` (85 cm) against every agent placed so far. The build logs how many fit: 28 with seed 7 |
+| `duck_transform()`: centred over the root by the mesh's bounds, its lowest point on the floor, scale 1.6, yaw −90° | The scan's beak points along its +Y; −90° turns it to +X, the walking direction (`DUCK_YAW`). **Found on a preview:** at yaw 0 the ducks walked sideways |
+| `PROPS`: benches, shelves, tools, test gear, a dartboard, a clock; each item `(asset, centre, base height, yaw[, scale, pitch, roll])`, placed by `place_centred` | A scan's pivot is arbitrary, so every prop is placed by its bounds. Shelf items stand on board heights read off a preview render (steel shelves 13/63/114/165 cm, bookshelf 36/64/93/125/165 cm). **Fixed by looking:** the first shelves were empty, the dartboard showed its back (yaw 90 → 270) |
+| `lights()`: four warm point lamps (three over the benches under hanging shades, one in the desk lamp on the test bench), eight rect lights under fluorescent fittings (`PANELS`, 300 lm each), a sky light (real-time capture of the sky dome), the sun (10 lux, 23.1° up, azimuth −118°), exponential height fog with volumetric fog (`VOL_EXTINCTION` 2.0) | The sun's direction matches the HDRI's sun. The volumetric extinction was raised from 1.2 to 2.0 so the window shafts read in a still |
+| Unbound post-process volume (`POST`): Lumen GI and reflections, manual exposure, bloom, vignette | Lumen for this map only |
+| Yard plane 60 × 60 m outside the hall | **Found on a preview:** a large yard plane ran to the horizon through the windows; at 60 m the HDRI's own ground shows beyond it |
+| `ATTShowcaseDirector` at the hall's centre: `AgentMesh` = the duck, `AgentMeshTransform`, `Centers`, `Phases` | The director spawns the agents at play time (Part N); the map only stores where |
+| `enable_nanite_on_imported_materials()` | Sets the Nanite usage flag on the imported material instances, so a Nanite mesh does not fall back. Six imported glass materials are translucent and still log a "not supported on Nanite" warning once at load; those parts are not drawn by Nanite (07, Showcase table) |
+
+### S5. `ue_build_sequences.py` and `shots.json`
+
+| Part | Why |
+|---|---|
+| `shots.json` → `stills` (two groups: `Full`, 12 fixed cameras, and `Retake`, 5 cameras rendered after it), `shots` (7 camera moves, S1–S7), `live` (the packaged run's camera path) | All cameras in one data file: changing a shot is an edit and a re-run, not editor work. **`Retake`** exists because the `Full` job was stopped by the queue's watchdog after 8 stills and still 03 had a duck in front of the lens (07, 09): it holds still 03 with its camera moved outside every patrol circle and stills 09–12 with `Full`'s cameras unchanged. Its `note` field says so; `make_stills.py raw` reads the groups in order, so `Retake`'s files replace `Full`'s |
+| `build_stills`: one `SEQ_Stills_Full`, 2 frames per camera, one camera cut each | Movie Render Queue warms up before every camera cut, so each still gets a settled Lumen and TSR history. The **first** frame of each cut is kept: the second is outside the camera's keyed range and has the camera back at its default place (07) |
+| `build_shot`: one `SEQ_<shot>` per move, keys of location + look-at point, rotation computed per key, yaw unwrapped, auto tangents | Two keys give a smooth ease-in/ease-out move; unwrapping stops a 350° → 10° pair from spinning the long way |
+| S3 `duck_track`: the camera at y −830, z 70, tracking along the floor's edge | **Changed after a preview:** the first path ran through the ducks' circles, and a duck passing a metre from the lens filled the frame with blur |
+| `make_config`: `CFG_Preview` (1920×1080, 1 sample), `CFG_ShotPreview` (1920×1080, 4), `CFG_FinalFast` (3840×2160, 2 temporal samples), `CFG_Final` (4), `CFG_Final8` (8), `CFG_Still` (3840×2160, 16), `CFG_StillPreview` (1920×1080, 16); PNG; cinematic game overrides; warm-up frames rendered | **The 4K shot presets warm up for 24 frames, the previews for 64, the stills for 96.** `render_warm_up_frames = True` renders every warm-up frame at full size: at 4K, 64 of them cost about 160 s per shot (measured on S5), a fifth of the film's 75-minute render budget. **All seven shots use `CFG_FinalFast` (2 samples):** a 4K frame took 6.9 s with 4 samples and 2.92 s with 2 (09, media section), so 4 samples for 1,335 frames would need about 2.6 hours. S5 and S1 at 2 samples were checked at a 100 % crop and are clean. **S3 is the exception and is kept anyway:** in its middle, ducks pass 1–2 m from the lens, and at 200 % the nearest duck's beak shows as two copies (the doubled motion-blur edge of 2 samples). 8 samples would add about half an hour, which the budget does not have; at normal size it reads as motion blur. Disclosed in 09 |
+| `build_live_map`: duplicates the map to `Showcase_Live`, removes the copied cameras, makes the live camera and `SEQ_Live` (120 s along y −780, z 300, x 1250 → −1250 → 1250, looking at the floor's centre) and a `LevelSequenceActor` with auto-play and loop −1 | The packaged run needs a moving camera without Movie Render Queue. A separate map, so an auto-playing sequence never fights Movie Render Queue's sequence for the camera. **The path turns back at each end** (x 1250 at 0 and 120 s, −1250 at 60 s), so the camera slows down there; the recording's repeat check (S9) measures whether any frame stands still |
+
+### S6. `run_mrq.py`, `render_shots.py`
+
+| Part | Why |
+|---|---|
+| `run_mrq.py`: `UnrealEditor-Cmd.exe <uproject> <map> -game -LevelSequence=… -MoviePipelineConfig=…` (`MovieRenderPipelineCommandLine.cpp:148,153`), the distance-field `-ini`, the plugins per process, the director's switches (`--agents`, `--steps`) | Old frames of the sequence are deleted first, so a failed render can't be mistaken for a finished one; the script fails (exit 3) if no frame was written |
+| `render_shots.py stills` / `shots`, `--config`, `--only` | One Movie Render Queue run per group or shot, one queue job for all of them: a failure stops at that run and keeps the earlier frames |
+
+### S7. `package_showcase.bat`, `Tools\package.bat`
+
+| Part | Why |
+|---|---|
+| `package_showcase.bat`: BuildCookRun with only the live map (`-map`, `-MapsToCook`), its own staging and archive folders under `Build_Showcase\`, distance fields for this cook only (`-AdditionalCookerOptions`) | Flags verified in `AutomationUtils/ProjectParams.cs` (lines in the script's header). The cook uses the default `Saved\Cooked\Windows`, which any later cook rewrites |
+| `Tools\package.bat`: `-MapsToCook=/Engine/Maps/Templates/Template_Default` (one line, Stage B) | Without a named map the cooker cooks every map under `Content\`. With the git-ignored `Content\Showcase` on this machine a new bench package would also carry the Showcase art. Naming the bench map keeps the packages apart. **The existing `Build\` was not rebuilt**; its file list and hashes were checked before and after this stage (09, media section) |
+
+### S8. `capture_gameplay.py`
+
+| Part | Why |
+|---|---|
+| `game_command`: the packaged build on `Showcase_Live` in a borderless 1920×1080 window at 0,0 (`-ForceRes`, high-DPI on for this process); `-TTShowcaseSteps=0,1,0,0.5,0,0.25`, 10 s each from 6 s; `-TTShowcaseHud`; `-ExecCmds=stat unitgraph,stat raw,t.MaxFPS 60`; `-novsync`; `-FORCELOGFLUSH` | `stat unitgraph` turns on `stat unit` and its graph; `stat raw` makes the graph plot each frame's own time (`UnrealClient.cpp:455-464`). `-FORCELOGFLUSH` writes each log line at once (`OutputDeviceFile.cpp:575`), so the script sees a step when it happens |
+| `--cvars` → `-dpcvars=` | **Render cost for the recording only.** Console variables at device-profile priority (`DeviceProfileManager.cpp:737-768`), which wins over the scalability groups; nothing is written to a config file. The take used `r.Shadow.Virtual.Enable=1,sg.GlobalIlluminationQuality=2,sg.ReflectionQuality=2,sg.ShadowQuality=2`: with the project's own settings the Showcase ran at about 23 fps (08) |
+| `find_window`, the client-rectangle check | From a per-monitor-DPI-aware process: the script refuses to record a window that is not exactly 1920×1080 at 0,0 (exit 4) |
+| `logged_steps`: a regular expression on the director's "Showcase: inject …" lines | Step size, index, world time and the log's own UTC time stamp. The video's labels are placed at these times, not at planned ones |
+| Record: waits for the **second** start of step 0 (the first loop of steps is warm-up), then ffmpeg's `gfxcapture` (Windows Graphics Capture) of the window, every presented frame once with its time stamp (`-fps_mode passthrough`), NVENC constant quality 14; writes `gameplay_raw.json` with the capture start time and every step in capture seconds | The warm-up loop lets shaders, Lumen and the window settle before the take |
+| `--probe`: the same run with the CSV profiler from the first frame (`-csvCaptureFrames=`) and `-ExitAfterCsvProfiling`; per injected step, the frame, game-thread, render-thread and GPU times and every frame over 25 ms | **A frame's step is the director's own CSV column `TTShowcaseInjectedMs`** (Part N), not a guess from summed frame times. The frames before one full loop of step changes are left out. Used to check the run holds 60 fps before recording (08) |
+
+### S9. `make_videos.py`, `measure_repeats.py`
+
+| Part | Why |
+|---|---|
+| `cards`: title card, the mutation card, the end card and the caption overlays, drawn with Inter (OFL, `Tools\fonts`) | The same type as the annotated stills. The end card's numbers are the bench's (09 S5–S8) |
+| `mutation_card`: one square per mutant of UE5-UpdateBudget's scheduler, before and after the survivor tests, read from the two committed campaign manifests and the committed review file | Filled = caught, open red = survived, open grey = survived but reviewed as equivalent and left out of the score. The counts under each grid are counted from the same data, so the card can't disagree with the manifests. **Fixed on the first look:** the first version counted every reviewed id as equivalent; it now checks `verdict == "equivalent"` |
+| `retime`: `gameplay_raw.mkv` → `gameplay_60.mkv` + `gameplay_60.json` | The raw capture holds every frame the game presented, stamped with the time it reached the desktop (165 Hz here). Sampling that on a fixed 60 Hz clock would repeat and drop frames; `retime` keeps the frames in order, one per 1/60 s. A frame that stayed up `HOLD_MS` (45 ms) or longer is held for its real length; one of `STALL_MS` (60 ms) or longer stops the script |
+| `TRIM = 1.2` | The first 1.2 s of the raw capture are dropped: Windows Graphics Capture starts with a stall (291 ms in the take, which stopped the first `retime` run) |
+| `step_intervals`: events sorted by time **only** (a stable sort) | **Bug found on the first take:** sorting by (time, injected ms) put the steps logged before the recording (all at 0.0) in order of size, so the video's first 8.7 s were labelled "+1.0 ms" while nothing was injected. Kept in log order now |
+| `gameplay`: the step label (`STEP_LABELS`: the gate's bench rates for that size), a hairline box and tag at stat unit's "Game:" line (`STAT_BOX`, read off a captured frame), a note that the timings are illustrative; fade in and out; ambience only; H.264 High, CRF 17, 60 fps | The label must match what the game was doing, so it comes from the game's own log |
+| `caption(..., left=LIVE_LEFT)` for the real-time overlays | The engine draws its graph bottom-left; these captions start right of it and their gradient fades out to the left, so the graph stays as the game drew it |
+| `repeats`: repeated frames of the finished file (first and last second left out: the fades) | The smoothness rule: under 2 % repeated frames and no run of 3. The script fails if it doesn't hold |
+| `cinematic`: title → S1 → S2 → S3 → mutation card → S4 → two real-time clips (+1.0 ms and +0.25 ms, from `gameplay_60.mkv`, scaled up from 1080p and captioned as such) → S5 → S6 → S7 → end card; 0.8 s cross-fades; ambience plus a quiet music bed; H.264 High, yuv420p, CRF 17, `+faststart` | `CUT` gives the seconds used of each part: 72.5 s of parts less 11 cross-fades of 0.8 s is 63.7 s, inside the brief's 60–68 s. The script prints the length before it encodes |
+| `-map_metadata -1`, `-fflags +bitexact` | No encoder or source metadata in the files |
+| `measure_repeats.py` (copied from UE5-UpdateBudget) | ffmpeg decodes to 480×270 greyscale with `-fps_mode passthrough`; a frame is a repeat when its mean absolute difference from the one before is under 0.1 |
+
+### S10. `make_stills.py`, `annotations.json`, `Tools\annotate.py`
+
+| Part | Why |
+|---|---|
+| `raw`: the first frame of each still's cut, named by the camera's number (`P07_outside_in` → `07_outside_in`) → `Portfolio\Screenshots\Raw\<nn>_<name>.png` (3840×2160) and `Media\Screenshots\Raw\<nn>_<name>_web.jpg` (1920 px) | Full-size files stay out of git (`Portfolio\` is git-ignored; the repository hook refuses files over 20 MB); the 1920 px copies are what the README shows |
+| `debug VIDEO t name …` → stills 13 and 14 | Frames of the real-time recording (1920×1080) at 6.0 s (no injected cost) and 16.0 s (+1.0 ms): stat unit and the director's status line can't be in a Movie Render Queue frame. They are labelled as real-time frames and are not counted among the 4K stills |
+| `compare VIDEO 6.0 16.0` → `Annotated\09_before_after` | Each side: the whole frame at a third of its size and, under it, the first five lines of stat unit (`STAT_CROP`) at twice their size. **Not the frame-time graph:** at its 33.9 ms scale a 1 ms rise of the game-thread line is a few pixels and can't be seen; the "Game:" value can. Both sides are real frames of one take; nothing is drawn over them. The kicker line is kept short ("REAL-TIME CAPTURE · ONE RUN · ILLUSTRATIVE TIMINGS"): the card is already 4:3, and the upload kit draws its author mark in the card's top-right corner, which a longer kicker ran into |
+| `cover` | The 4:3 part of still 01, its lower half darkened towards the bottom edge (to 40 %), so the upload kit's title and numbers read over the floor. The raw still is not changed |
+| `annotated`: `annotate.py` on `annotations.json` (six 4K stills), then `debug_annotated` | `annotate.py` (shared portfolio tool) draws minimal Inter captions on a copy. Every value in `annotations.json` is copied from 09; the script computes nothing |
+| `annotate.py`: the corner mark is drawn over a soft dark halo (the mark drawn in black at 170/255 alpha on its own layer, Gaussian-blurred by 10 px at 4K, composited first) | On a bright wall (still 10, annotated 04) the grey mark alone was nearly invisible. A box behind it would cover the picture; a blurred halo only darkens the pixels right around the letters |
+| `annotations.json`: titles fit on one line | A title that wraps climbs into the picture: 01's second line ran over the ducks and 08's over a shelf, so both were shortened after the first look. 01's metric labels were shortened too, so the right-aligned numbers no longer touch the body text |
+| `debug_annotated`: the two real-time frames get the gameplay video's caption, starting right of the engine's graph; the author mark sits under the caption's note (y 1050) | The first placement (y 1000) would have run into the note line |
+| Every image is re-saved by Pillow | No renderer or encoder metadata survives |
+
+### S11. `fiverr_kit.json`, `Tools\fiverr_kit.py`
+
+| Part | Why |
+|---|---|
+| `fiverr_kit.json` | The upload kit's four 1024×768 images: the cover (the darkened part of still 01 with the project name, one line and three bench numbers: 92.1 % → 100 % mutation score, 13.9 s median per mutant, 100 % caught at +1.0 ms), the mutation still, the before/after card, the outside-in still |
+| `fiverr_kit.py images / video / doc / text / check` (shared portfolio tool) | Builds the images, encodes the cinematic to under 48 MB at 1080p, renders `Portfolio\Fiverr\Project_Explained.md` to PDF, checks the listing text's limits, and `check` verifies every limit of the kit (`KIT OK`) |
+
+**Weaknesses of the pipeline.**
+- **The real-time take lowers render cost** (S8). The packaged Showcase at the project's own settings ran at about 23 fps on this laptop, render-thread bound on classic shadow maps for twelve shadow-casting local lights. The take uses virtual shadow maps and the High (not Epic) groups for GI, reflections and shadows, per process. The cinematic's 4K frames use the project's own settings. So the gameplay video looks slightly different from the film.
+- **2 temporal samples** for every 4K shot (S5) is a budget decision. Motion blur near the lens shows doubled edges at 200 % in the middle of S3 (09, media section).
+- **The scripts have no automated tests.** Their evidence is their output: the logs, the json files and the frames that were looked at (09, media section).

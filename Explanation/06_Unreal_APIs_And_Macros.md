@@ -28,6 +28,12 @@
 | 19 | `FRandomStream` | S2 |
 | 20 | `FCrc::TypeCrc32` | S2 |
 | 21 | `ConstructorHelpers::FObjectFinder`, `DirectoriesToAlwaysCook` | S2 |
+| 22 | `FParse::Value` for an `FString` with `bShouldStopOnSeparator = false` | Stage B: `ATTShowcaseDirector` (media only) |
+| 23 | A component made at run time: `NewObject<UStaticMeshComponent>`, `SetupAttachment`, `RegisterComponent` | Stage B: `ATTShowcaseDirector` |
+| 24 | `UEngine::AddOnScreenDebugMessage` with a key | Stage B: `ATTShowcaseDirector` |
+| 25 | Editor Python, Interchange and Movie Render Queue from the command line | Stage B: `Tools\showcase\ue_*.py`, `run_mrq.py` |
+| 26 | Rendering and capture settings the Showcase depends on | Stage B: scene script, capture script |
+| 27 | `CSV_CUSTOM_STAT_GLOBAL` | Stage B: `ATTShowcaseDirector`, `capture_gameplay.py --probe` |
 
 ---
 
@@ -276,3 +282,92 @@
 6. **Common mistakes.** A non-`static` finder (the lookup repeats per object); a missing cook rule, so the packaged game has an invisible mesh.
 7. **Example.** `static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));`
 8. **In this project.** `ATTWorkloadAgent`'s cube; `Config\DefaultGame.ini` has `+DirectoriesToAlwaysCook=(Path="/Engine/BasicShapes")`.
+
+---
+
+## APIs added for the Showcase (Stage B, media only, 2026-12-21)
+
+None of these is used by the probe, the workload, the gate or the tests. They exist for the dressed Showcase map, its renders and its real-time capture (05 Part N and Part S).
+
+## 22. `FParse::Value` for an `FString` with `bShouldStopOnSeparator = false`
+
+1. **What it is.** The `FString` overload of `FParse::Value(Stream, Match, Value, bShouldStopOnSeparator = true, …)` (`Runtime/Core/Public/Misc/Parse.h:71`).
+2. **Why it exists.** Reading `-Key=value` switches from the command line (or any text) without writing a parser.
+3. **How it works.** It finds `Match` in the stream and copies what follows. An unquoted value ends at `,`, `)` or white space when `bShouldStopOnSeparator` is true, and at white space only when it is false (`Runtime/Core/Private/Misc/Parse.cpp:299`).
+4. **When to use it.** Optional switches whose absence should leave a default unchanged (the call does not touch `Value` when the switch is missing).
+5. **When not to.** Structured input; there a real format (JSON, an ini section) is clearer.
+6. **Common mistakes.** Passing a comma-separated list with the default `true`: only the first entry arrives (`-TTShowcaseSteps=0,1` would read `0`). Spaces inside the list end it anyway, so the list must have none.
+7. **Example.** `FString Steps; if (FParse::Value(FCommandLine::Get(), TEXT("TTShowcaseSteps="), Steps, false)) { Steps.ParseIntoArray(Parts, TEXT(",")); }`
+8. **In this project.** `ATTShowcaseDirector::ReadCommandLine` reads the injected-cost steps this way (05 N1).
+
+## 23. A component made at run time: `NewObject<UStaticMeshComponent>`, `SetupAttachment`, `RegisterComponent`
+
+1. **What it is.** Creating a component after the actor exists: `NewObject<T>(Outer, Name)`, then `USceneComponent::SetupAttachment(Parent)` (`Runtime/Engine/Classes/Components/SceneComponent.h:734`) and `UActorComponent::RegisterComponent()` (`Runtime/Engine/Classes/Components/ActorComponent.h:1322`). Also `UStaticMeshComponent::SetStaticMesh` (`StaticMeshComponent.h:450`) and `UPrimitiveComponent::SetCollisionEnabled` (`PrimitiveComponent.h:2026`).
+2. **Why it exists.** `CreateDefaultSubobject` works only in a constructor; a component an actor did not declare there is made this way.
+3. **How it works.** The actor is the component's outer, so the component lives and is collected with it. `SetupAttachment` records the parent before registration; `RegisterComponent` creates the render (and physics) state and attaches it, so from then on it moves with its parent each frame without any code.
+4. **When to use it.** Presentation added to a class you do not want to change; optional parts chosen at run time.
+5. **When not to.** Parts every instance has: declare them in the constructor so they are visible to the editor and Blueprint.
+6. **Common mistakes.** Forgetting `RegisterComponent` (nothing is drawn); using a temporary outer (the component is collected); leaving collision on for a prop that should not collide.
+7. **Example.** `UStaticMeshComponent* Prop = NewObject<UStaticMeshComponent>(Actor, TEXT("Prop")); Prop->SetStaticMesh(Mesh); Prop->SetupAttachment(Actor->GetRootComponent()); Prop->RegisterComponent();`
+8. **In this project.** `ATTShowcaseDirector::SpawnAgents` gives each workload agent a rubber-duck prop this way, attached to the agent's root so it follows every move and turn of the brain (05 N1). The workload class itself is unchanged.
+
+## 24. `UEngine::AddOnScreenDebugMessage` with a key
+
+1. **What it is.** `GEngine->AddOnScreenDebugMessage(uint64 Key, float TimeToDisplay, FColor, const FString&, …)` (`Runtime/Engine/Classes/Engine/Engine.h:2197`).
+2. **Why it exists.** Quick text on the game viewport for debugging.
+3. **How it works.** A message with a key replaces the earlier message with the same key; `TimeToDisplay = 0` shows it for one frame. In a Development build the engine also draws a hint line under the messages. Movie Render Queue frames do not contain these messages.
+4. **When to use it.** Live values that change every frame.
+5. **When not to.** Anything a player or a shipping build should see (use UI); anything that must be in a movie render.
+6. **Common mistakes.** Key `-1` every frame: the messages stack up. Expecting the text in Movie Render Queue output.
+7. **Example.** `GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()), 0.f, FColor::White, Line);`
+8. **In this project.** The director's status line in the real-time capture: agents, Patrol/Alert changes, the injected cost and what the spin took (05 N1).
+
+## 25. Editor Python, Interchange and Movie Render Queue from the command line
+
+1. **What it is.** The `PythonScriptPlugin` runs Python in the editor with the `unreal` module (`EditorAssetLibrary`, `LevelEditorSubsystem`, `MaterialEditingLibrary`, `InterchangeManager`, …). The commandlet `-run=pythonscript -script="file.py"` runs one file without a window (`PythonScriptCommandlet.cpp:15-38` parses `-Script=`). Movie Render Queue renders a Level Sequence from the command line with `-LevelSequence=` and `-MoviePipelineConfig=` (`MovieRenderPipelineCommandLine.cpp:148,153`). An `ALevelSequenceActor` with `bAutoPlay` and `LoopCount = -1` (`MovieSceneSequencePlaybackSettings.h:70,74`) plays a sequence in a packaged game.
+2. **Why it exists.** Repeatable content work: the same script rebuilds the same scene, so the scene is defined by code in git, not by an uncommitted binary map.
+3. **How it works.**
+   - Python property names are the C++ names in snake case without the `b` prefix. Arrays and structs come back as copies: change, then `set_editor_property` back.
+   - The director's reflected properties are set the same way (`agent_mesh`, `agent_mesh_transform`, `centers`, `phases`).
+   - Interchange imports a glTF through a stack of pipeline assets; a copy of Epic's default pipeline with changed settings is passed with `ImportAssetParameters.override_pipelines`.
+   - Movie Render Queue runs the map in `-game` mode with the editor binary and takes control of time; for each camera cut it renders warm-up frames, then the temporal samples it accumulates into one output frame.
+4. **When to use it.** Building or batch-changing assets and maps; renders that must be reproducible.
+5. **When not to.** Runtime code. The four editor plugins are **not** in the `.uproject`: each run turns them on with `-EnablePlugins=` (`PluginManager.cpp:1546`), so neither package contains them.
+6. **Common mistakes.**
+   - In a commandlet the asset registry is not scanned up front: a path lookup fails until `scan_paths_synchronous` runs.
+   - `unreal.log` lines go to `TestTrust\Saved\Logs\TestTrust.log`, not to the commandlet's console: a job log without them does not mean the script did nothing.
+   - A camera keyed only on the first frame of a two-frame cut: on the second frame the section has ended and the camera falls back to its placed transform (seen in the first preview, 07). The first frame of each still's cut is the one kept.
+7. **Example.** `les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem); les.new_level("/Game/Showcase/Maps/Showcase"); …; les.save_current_level()`
+8. **In this project.** Import, scene, cameras, sequences, presets and the live map are all built by `Tools\showcase\ue_*.py` (05 Part S). **Limit:** on-screen debug text and `stat` displays are not in Movie Render Queue frames, so the frame-time graph and the status line come from a real-time capture of the packaged build (08).
+
+## 26. Rendering and capture settings the Showcase depends on
+
+Verified in the UE 5.8.4 source (the same engine build UE5-SpawnPacer's Showcase used; line numbers are that build's).
+
+| Setting | What and why | Common mistake |
+|---|---|---|
+| `UMaterial::bIsSky` (`Material.h:1090`), Python `is_sky` | Marks the sky-dome material as sky: it is what a real-time sky-light capture sees | An ordinary unlit material on the dome: the capture ignores it |
+| `USkyLightComponent::bRealTimeCapture` (`SkyLightComponent.h:105-108`) | The sky light captures the dome, so the ambient light through the windows matches the visible sky | A separately rotated cubemap that doesn't match the dome |
+| `UExponentialHeightFogComponent::FogCutoffDistance` (`ExponentialHeightFogComponent.h:128`), `InscatteringColorCubemapAngle` (`:66`), volumetric fog | The fog takes its colour from the HDRI, rotated like the dome; the 30 km cut-off keeps the fog off the dome, which is 2,000 km away. Volumetric fog gives the low sun its shafts through the windows | Tuning the sky's rotation while the fog hides the sky |
+| Post-process `DynamicGlobalIlluminationMethod` / `ReflectionMethod` = Lumen, manual exposure | Lumen for this map only, through its unbound post-process volume; the project's defaults stay as the gate measured them | Changing the project setting, which would change the bench run's rendering cost |
+| `r.GenerateMeshDistanceFields` (default 0, `DistanceFieldAtlas.cpp:55-56`) | Lumen's software tracing needs mesh distance fields. Switched on per process with `-ini:Engine:[/Script/Engine.RendererSettings]:r.GenerateMeshDistanceFields=True` for the renders and the capture, and for the Showcase cook only through UAT's `-AdditionalCookerOptions` (`ProjectParams.cs:26,758`) | Turning it on in `DefaultEngine.ini`: every bench cook would build and load distance fields |
+| Material usage `MATUSAGE_Nanite` (`MaterialInterface.h:115`) | Imported glTF material instances did not carry it; the scene script sets an instance-level usage override, or a `-game` run draws the default material on the Nanite meshes | Fixing it only in the editor viewport, where the flag is added on the fly |
+| `bUseBorderlessWindow` (`GeneralProjectSettings.h:76`) with `-WinX=`/`-WinY=` (`GameEngine.cpp:567`) | A borderless 1920×1080 window at the top-left of the display: the client area is exactly the capture area | A bordered window at 0,0: its frame pushes the client area off the screen edge |
+| `bAllowHighDPIInGameMode` (`UserInterfaceSettings.h:196`, `False` in `BaseEngine.ini:1477`) and `-ForceRes` (`GameEngine.cpp:413-414`) | A packaged game is DPI-unaware by default, so on this 150 % display Windows would stretch its window. Set to `True` with `-ini:` for the capture run only | Trusting the requested size: the capture script checks the real client rectangle from a DPI-aware process |
+| `t.MaxFPS` (`UnrealEngine.cpp:12137`) with `-novsync` (`UnrealEngine.cpp:2559`) | The recording's frame pacing: the engine's own limiter holds 60 frames per second | Relying on VSync for 60 fps on a 165 Hz display |
+| `stat unitgraph` (`UnrealEngine.cpp:19879-19893`) and `stat raw` (`:19925-19941`; used at `UnrealClient.cpp:455-464`) | The engine's frame, game, draw and GPU times as numbers and a graph; `stat raw` plots each frame's own time instead of the smoothed one. The **Game** line is where the injected cost shows | Reading the on-screen values as a benchmark: Lumen, a recorder and a 60 fps cap are in the run |
+| `-FORCELOGFLUSH` (`OutputDeviceFile.cpp:575`) | Every log line reaches the file at once, so the capture script sees a step change when it happens | Polling a buffered log: a line can arrive seconds late |
+| `-csvCaptureFrames=N` (`CsvProfiler.cpp:5177`) and `-ExitAfterCsvProfiling` (`:4309`) | The probe run before recording: a CSV capture from the first frame and a clean exit | Leaving the CSV capture on in the take: the engine then draws its own frame counter on screen |
+| `-dpcvars=a=1,b=2` (`DeviceProfileManager.cpp:737-768`) | Console variables for this process at device-profile priority, which is above the scalability groups' priority, so an `sg.` group value set here also holds. The real-time take used `r.Shadow.Virtual.Enable=1` (default 0, `VirtualShadowMapArray.cpp:160-162`) and `sg.GlobalIlluminationQuality=2`, `sg.ReflectionQuality=2`, `sg.ShadowQuality=2` (08) | `-ExecCmds=` for a setting that must hold from the first frame: it runs after start-up. Or a priority lower than the one already set: the engine logs "requested priority is too low" and keeps the old value |
+| `r.GPUCsvStatsEnabled` (`GPUProfiler.cpp:119`) | GPU pass timings as CSV columns (`GPU/Lights`, `GPU/ShadowDepths`, …). Used in the third probe to see where the GPU time went | Leaving it on in a take: it adds GPU timer queries |
+
+## 27. `CSV_CUSTOM_STAT_GLOBAL`
+
+1. **What it is.** `CSV_CUSTOM_STAT_GLOBAL(StatName, Value, Op)` (`Runtime/Core/Public/ProfilingDebugging/CsvProfiler.h:161`) writes a value into a CSV profiler column named `StatName`, outside any category.
+2. **Why it exists.** Per-frame numbers that are not timings (counts, sizes, a mode) next to the frame's timings.
+3. **How it works.** `Op` says how several writes in one frame combine: `Set` keeps the last, `Accumulate` adds, `Min`/`Max`. With no CSV capture running the call does nothing (`GCsvProfilerIsCapturing` check, `CsvProfiler.cpp:4965`); in a build without the CSV profiler the macro is empty (`CsvProfiler.h:186`).
+4. **When to use it.** When a profile has to be split by something only the game knows: here, which injected step a frame belongs to.
+5. **When not to.** Many objects per frame in a hot loop (UE5-UpdateBudget measured about 50 ns per call); values that belong in a named category (`CSV_CUSTOM_STAT` with `CSV_DEFINE_CATEGORY`, §12).
+6. **Common mistakes.** Writing it only when the value changes: a frame without a write has an empty cell, and the reader must then carry the last value forward. Here it is written every frame.
+7. **Example.** `CSV_CUSTOM_STAT_GLOBAL(TTShowcaseInjectedMs, static_cast<float>(Ms), ECsvCustomStatOp::Set);`
+8. **In this project.** `ATTShowcaseDirector::Tick` (05 N1). `capture_gameplay.py --probe` groups the frames by this column (05 S8). The bench's own probe plugin is unchanged.

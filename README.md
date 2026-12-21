@@ -4,11 +4,11 @@
 
 **Domain:** Debugging & automated testing · **Difficulty:** ★★★★☆ · **Engine:** UE 5.8.4
 
-> **Status: finished (v1), checked again on 2026-12-21.** Both targets build with 0 errors and 0 warnings, all 16 automation tests pass, and the packaged build runs ([09, mega-polish pass](Explanation/09_Testing_And_Benchmarks.md)). That pass also finished the interrupted Phase 7 campaign and fixed one runner bug. **Still open, with no result:** gate v2 (implemented and fixed before any data, its batches not run), the Phase 8 profiling of the runner, the spiky-regression batch and the demo video. Every number below is measured; anything unmeasured is marked so. The success criteria are **targets fixed before the code they judge**, not results.
+> **Status: finished (v1), checked again on 2026-12-21.** Both targets build with 0 errors and 0 warnings, all 16 automation tests pass, and the packaged build runs ([09, mega-polish pass](Explanation/09_Testing_And_Benchmarks.md)). That pass also finished the interrupted Phase 7 campaign and fixed one runner bug. **Still open, with no result:** gate v2 (implemented and fixed before any data, its batches not run), the Phase 8 profiling of the runner, and the spiky-regression batch. A Showcase scene with a 4K cinematic and a 1080p60 real-time recording was added on 2026-12-21 (media only, below). Every number below is measured; anything unmeasured is marked so. The success criteria are **targets fixed before the code they judge**, not results.
 
 | Phase | 1 Problem | 2 Research | 3 Architecture | 4 Foundation | 5 Implementation | 6 Explanation | 7 Testing | 8 Profiling | 9 Review | 10 Portfolio |
 |---|---|---|---|---|---|---|---|---|---|---|
-| State | ✓ | ✓ | ✓ final | ✓ | ✓ | ✓ | ✓ | partial (v2 not measured) | partial (manual) | ✓ (no video) |
+| State | ✓ | ✓ | ✓ final | ✓ | ✓ | ✓ | ✓ | partial (v2 not measured) | partial (manual) | ✓ |
 
 ---
 
@@ -59,7 +59,21 @@ Both charts are drawn from the committed manifests by `Tools/make_charts.py`. Ra
 
 ## Recorded demonstration
 
-Not recorded: the video was dropped by owner direction. The mutation reports are in [Benchmarks/Summaries/](Benchmarks/Summaries/), and the gate charts are above.
+Two videos and 23 images of a **Showcase** scene (below): a 4K cinematic, a 1080p60 real-time recording, 12 stills at 3840×2160, 2 real-time frames and 9 annotated images. The real-time recording is one take of the packaged Showcase build with `stat unit` and its graph on screen: the probe's own injected cost steps through 0, +1.0, 0, +0.5, 0 and +0.25 ms on the game thread, and the "Game" line rises with it. **2 repeated frames of 3,359 (0.06 %), longest run 2** (measured; [Media/README.md](Media/README.md), method in [08 §9](Explanation/08_Debugging_And_Profiling.md)). The mutation reports are in [Benchmarks/Summaries/](Benchmarks/Summaries/), and the gate charts are above.
+
+## Showcase
+
+![The Test Shed: the gate's workload agents, dressed as rubber ducks](Media/Screenshots/Annotated/01_hall_annotated_web.jpg)
+
+![Before and after: stat unit with no injected cost and with +1.0 ms, two frames of the same real-time take](Media/Screenshots/Annotated/09_before_after_web.jpg)
+
+![At floor level: the ducks on their patrol circles, the shed behind](Media/Screenshots/Raw/03_duck_low_web.jpg)
+
+- **What it is:** "The Test Shed", a timber workshop on an autumn morning. The 28 rubber ducks on the test floor are the gate's own workload agents (`ATTWorkloadAgent` with its brain, unchanged: they patrol, check the camera against their view cone and switch Patrol ↔ Alert every frame), spawned and dressed by `ATTShowcaseDirector` ([05 Part N](Explanation/05_Line_By_Line_Code_Explanation.md)). In the real-time run the director also injects the probe's own busy-wait, the call the gate's injected runs make. The scene, cameras and renders are built by scripts in [Tools/showcase/](Tools/showcase/) ([05 Part S](Explanation/05_Line_By_Line_Code_Explanation.md)).
+- **Media only.** Every number in a caption comes from *Benchmark results* above, not from this scene. The bench runs 1,000 agents in the engine's template map; the shed shows 28. The on-screen timings of the real-time recording are illustrative: Lumen, a screen recorder and a 60 fps cap run beside the game, and that recording lowers render cost for its own process (virtual shadow maps, High instead of Epic for GI, reflections and shadows; [08 §9](Explanation/08_Debugging_And_Profiling.md)).
+- **The honest part stays.** The cinematic shows SC5–SC7 as partly or not met, and says gate v2 is built but not measured. The +0.25 ms clip is captioned with the bench's 56 % / 41 % detection rate: the gate misses that size about half the time.
+- **Art:** CC0 only (Poly Haven models, textures and sky; audio from OpenGameArt), listed with links in [CREDITS.md](CREDITS.md). The art is downloaded by `Tools/fetch_assets.py` and not stored in git.
+- **Files:** git holds the 1920 px JPGs ([Media/README.md](Media/README.md) lists every shot). The full-size PNGs, both videos and the upload kit are in the git-ignored `Portfolio/` folder and in the portfolio's shared drive folder.
 
 ## Source code
 
@@ -87,8 +101,8 @@ P03_TestTrust\
 ├── README.md        ← this page
 ├── Explanation\     ← 00–12, 01b, Phase2_Raw_Notes\, Research\
 ├── Benchmarks\      ← Raw\ (manifests committed) + Summaries\
-├── Media\           ← diagrams, screenshots, demo video
-├── Tools\           ← runner, statistics, build and run scripts; _work\ snapshots (git-ignored)
+├── Media\           ← charts, architecture picture, Showcase screenshots (1920 px); README lists every shot and video
+├── Tools\           ← runner, statistics, build and run scripts; showcase\ (the media pipeline); _work\ snapshots (git-ignored)
 └── TestTrust\       ← the Unreal Engine project
 ```
 

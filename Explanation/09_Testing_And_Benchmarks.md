@@ -511,7 +511,7 @@ The project was closed early on 2026-11-21. This is the list of everything that 
 | MP-8 | Phase 9 (code review) was never written up | **Partly closed:** a manual read of the runner, the gate tools, the probe and the workload. It found one real bug (the stop reason, below); the weaknesses are in `07` and `11` §3. No C++ change was needed |
 | MP-9 | `11` was a stub; the README, `03`, `12` and `Benchmarks\README.md` described a cut project | ✅ rewritten to this state |
 | MP-10 | The last build and test check was a month old | ✅ **closed** (below) |
-| — | The demo video | Not part of this pass |
+| — | The demo video | Not part of this pass; made later in Stage B (media section at the end of this file) |
 
 ### MP-10 · The code as committed: builds, tests, package, packaged runs
 
@@ -634,3 +634,97 @@ Everything else is the v1 protocol unchanged: N = 1,000, W = 128, seed 1, 5 s wa
 | SC8-v2 (≤ 90 s) | **met**: about 40 s | Three runs of about 12 s plus the analysis |
 | Two priming runs | The round-1 dip of v1 batches 1 and 3 becomes smaller, not zero | It looked like machine state after an idle gap, which two short runs only partly change |
 | Spiky batch | `S4E16` (6.25% of frames): flagged by v1's p95 half in most runs and by `TT-median` in few. `S8E64` (1.6% of frames): missed by both | The p95 moves only when more than 5% of the frames are slow; the median moves only with the typical frame |
+
+---
+
+## Stage B · Showcase media (2026-12-21; media only, no result changed)
+
+The Showcase scene, its renders and its real-time recording (05 Part N and Part S, 08 §9). **Nothing in this section is a result of the project:** no bench map, bench config, bench script output or bench package was changed, and every number in the media is copied from S5–S8 above. This section lists every Unreal job that made the media, what was checked, and what was not done as planned.
+
+**Code changed for the media.** `ATTShowcaseDirector` (new, game module, 05 Part N; one CSV column added after the first probe), `Tools\package.bat` (one line: the bench package now names its map, 05 S7), `.gitignore` (the art, the generated Showcase content and `Build_Showcase\`), and the scripts in `Tools\showcase\` plus the shared `fetch_assets.py`, `annotate.py`, `fiverr_kit.py` and the fonts. `TestTrust.uproject` and `TestTrust\Config\` are unchanged.
+
+### Every Unreal job (machine-wide queue, `tools\ue_queue.py`)
+
+| Job | Label | Result |
+|---|---|---|
+| `20261221_151551_e0b7bc` | Build editor (adds `ATTShowcaseDirector`) | ok, 13.6 s |
+| `20261221_152038_9e988b` | Build editor (director: upright props, post-physics tick) | ok, 5.5 s |
+| `20261221_152427_fa88e8` | Import the CC0 art (Interchange) | ok, 46.7 s |
+| `20261221_152651_c526be` | Build the scene map | **failed**, 7.8 s: `fine_grained_wood` has no `_diff_` map (07) |
+| `20261221_152712_0d6ad4` | Build the scene map | ok, 9.5 s |
+| `20261221_152918_743581` | Build cameras, sequences, presets | ok, 6.7 s |
+| `20261221_153410_317e65`, `153422_64dae5`, `153738_4befa5`, `153913_ba26fc`, `154411_2a2ffd` | Scene and sequence rebuilds while the look was tuned on previews | ok, 9.7–52.8 s each |
+| `20261221_154504_05ce7c` | 4K timing test: S2 at `CFG_Final` (4 samples) | **stopped by hand** after 24 frames (339.7 s, shown as failed): 6.9 s per 4K frame, too slow for the budget |
+| `20261221_155054_de59e7` | 4K S5 at `CFG_FinalFast` (2 samples) | ok, 609.3 s, 150 frames |
+| `20261221_155210_3003ad` | Package `Build_Showcase` (live map only) | ok, 97.8 s; cook 0 errors, 0 warnings |
+| `20261221_160258_84db1c` | Gameplay probe 1 (CSV) | ok, 367.4 s (08 §9) |
+| `20261221_161203_d49a58` | Package `Build_Showcase` (director CSV column) | ok, 61.9 s; `Result: Succeeded`, cook 0 errors, 0 warnings |
+| `20261221_161309_b3880c` | Gameplay probe 2 (virtual shadow maps) | ok, 166.8 s |
+| `20261221_161624_f97785` | Gameplay probe 3 (+ High GI, reflections, shadows; GPU CSV stats) | ok, 146.7 s |
+| `20261221_161906_634dc3` | Gameplay take (1080p, 60 s after a warm-up loop) | ok, 140.9 s |
+| `20261221_162456_eff7dc` | Rebuild sequences (24 warm-up frames for 4K shots) | ok, 15.6 s |
+| `20261221_162516_596357` | 4K shots S1–S4, S6, S7 at `CFG_FinalFast` | ok, 4,250.5 s |
+| `20261221_163154_90e237` | Build editor | ok, 1.9 s ("Target is up to date": the Showcase package job had already compiled it) |
+| `20261221_173607_18adff` | 4K stills (12) at `CFG_Still` (16 samples) | **killed by the queue's watchdog** after 2,013.6 s (exit 125): stills 01–08 were written, then the job was stopped during still 09, because Movie Render Queue writes nothing to its log while it renders and the job's `--idle` limit watched only the log (07). Stills 01–08 are kept |
+| `20261221_173609_1336f3` | Automation tests re-run | ok, 19.1 s: 16 of 16 `Result={Success}`, `TEST COMPLETE. EXIT CODE: 0` (below) |
+| `20261221_181004_e554e9` | Packaged smoke of the unchanged bench `Build\` (`-nullrhi`) | ok, 3.1 s (below) |
+| `20261221_181133_3cf04d` | Rebuild sequences (adds the `Retake` stills group) | ok, 12.3 s |
+| `20261221_181159_421903` | 4K stills `Retake` at `CFG_Still` (still 03 moved; 09–12 as planned) | ok, 1,033.3 s, 5 stills. Run with `--watch` on `Saved\MovieRenders`, so a new frame counts as progress |
+
+**Four preview renders ran outside the queue, by mistake.** Early in the look work, `render_shots.py` was started directly instead of through the queue: `stills --config CFG_Preview --only Look` twice, `stills --config CFG_Preview --only Full` once and `shots --config CFG_Preview` once (all 1920×1080, 1 sample). The machine had no other Unreal job at the time; the last of them was registered with `ue_queue.py hold --pid 41892` while it ran. Every later render went through the queue. No bench run was running, so no measurement was affected.
+
+### Render time (the film's budget: 75 minutes)
+
+| Shot | Frames | Preset | Job time (start-up, 24 warm-up frames, frames) |
+|---|---|---|---|
+| S1 approach | 195 | `CFG_FinalFast` (2 samples) | 463 s |
+| S2 enter high | 210 | `CFG_FinalFast` | 711 s |
+| S3 duck track | 180 | `CFG_FinalFast` | 763 s |
+| S4 bench | 180 | `CFG_FinalFast` | 690 s |
+| S5 shelves | 150 | `CFG_FinalFast` (64 warm-up frames) | 609 s |
+| S6 crane | 210 | `CFG_FinalFast` | 858 s |
+| S7 pullback | 210 | `CFG_FinalFast` | 749 s |
+| **Total** | **1,335** | | **4,860 s = 81.0 min** |
+
+- **The budget was exceeded by 6 minutes (8 %).** The plan was made from S5's frame time (2.92 s per frame without start-up and warm-up); the other shots took 3.4–4.2 s per frame including both. The 4-sample timing test (339.7 s) is not counted.
+- **Every shot uses 2 temporal samples.** The brief's guidance was about 8 for moves near the lens. At 6.9 s per frame for 4 samples, 8 samples on any shot would have broken the budget. S1, S4 and S5 were checked at 100 % crops and are clean. **S3 is not:** in its middle, ducks pass 1–2 m from the lens, and at 200 % the nearest duck's beak shows two copies, the doubled motion-blur edge of 2 samples. At normal size it reads as motion blur; it is left as it is and noted here.
+
+### The 4K stills (`CFG_Still`: 3840×2160, 16 temporal samples, 96 warm-up frames per still)
+
+Each still is a 2-frame camera cut; the first frame is kept (05 Part S). Time per still is from the end of the previous still (or the job's start) to its kept frame being written, read off the files' times; the first still of each job includes the editor's start-up.
+
+| Still | Job | Time | Note |
+|---|---|---|---|
+| 01 hall wide | Full | 295 s | includes start-up |
+| 02 west high | Full | 271 s | |
+| 03 duck low | Retake | 284 s | includes start-up. Full's 03 (229 s) had a duck in front of the lens, blurred across a third of the frame: the camera stood inside a patrol circle. Moved to y −800, outside every circle |
+| 04 test bench | Full | 237 s | |
+| 05 rafters | Full | 236 s | |
+| 06 window light | Full | 233 s | |
+| 07 outside in | Full | 235 s | |
+| 08 floor level | Full | 225 s | a duck passes close to the lens at the side, out of focus; kept as a foreground |
+| 09 shelves | Retake | 249 s | |
+| 10 clock window | Retake | 236 s | |
+| 11 dartboard | Retake | 137 s | a moving duck in the lower right shows motion blur |
+| 12 bench tools | Retake | 124 s | |
+
+12 rendered stills (3840×2160) plus two 1920×1080 frames of the real-time capture (13, 14; not counted as 4K stills). Stills render time: 3,046.9 s (50.8 min) across both jobs; it is not part of the film's 75-minute budget. **Looked at:** every still at 1920 px (contact sheets of four), still 03 (both versions) at full size; every annotated still and the four upload-kit images after they were drawn. Two annotated stills were redrawn after that look: 01's title wrapped over the ducks and its body ran into a number, and 08's title wrapped over a shelf (both shortened); the corner mark got a soft dark halo, as it was faint on the bright wall of 04.
+
+### The videos (ffprobe; checked by eye)
+
+| File | Video | Length | Size | Audio |
+|---|---|---|---|---|
+| `TestTrust_Cinematic_4K.mp4` | H.264 High, 3840×2160, 30 fps, yuv420p, `+faststart` | 63.70 s | 142.1 MB | AAC 48 kHz: CC0 ambience (Thimras) + CC0 music bed (The Cynic Project) |
+| `TestTrust_Gameplay_1080p60.mp4` | H.264 High, 1920×1080, 60 fps, yuv420p, `+faststart` | 58.00 s | 51.4 MB | AAC 48 kHz: the ambience only |
+| `Fiverr\TestTrust_Fiverr.mp4` (from the cinematic, `fiverr_kit.py video --max-mb 48`) | H.264 High, 1920×1080, 30 fps | 63.70 s | 47.9 MB | as the cinematic |
+
+- **No metadata:** `-map_metadata -1` and `-fflags +bitexact`. ffprobe shows only the container brand, the handler names and the codec tag `Lavc libx264`; no title, date, comment or tool name.
+- **blackdetect and freezedetect** (`blackdetect=d=0.1:pix_th=0.10`, `freezedetect=n=0.001:d=0.5`): the cinematic has "black" and "frozen" spans only on its three cards (title 0–3.3 s, mutation card 21.1–25.5 s, end card 58.5–63.7 s: still images on a near-black background, as designed); nothing inside a shot or a live clip. The gameplay video: none.
+- **Smoothness of the gameplay video:** 2 repeated frames of 3,359 (0.06 %), longest run 2 (08 §9).
+- **Frames looked at:** each shot's first, middle and last 4K frame (contact sheets) and 100 % crops of S1, S3, S4 and S5; twelve frames of the finished cinematic (every card and caption); the gameplay video at 4, 12, 33 and 53 s; the stat-unit area at 6 and 16 s. The first look at the cinematic found the +0.25 ms caption's note running off the right edge; it was shortened and the film encoded again.
+
+### Bench tests and the bench package after the media work
+
+- **Automation tests** (job `20261221_173609_1336f3`, 18:09:45, after the director class and the CSV column were compiled into the editor): `TestTrust\Saved\Logs\Tests.log` has 16 `Result={Success}`, 0 failures, `TEST COMPLETE. EXIT CODE: 0`. The same 16 tests as S1.
+- **Packaged smoke of the unchanged bench package** (job `20261221_181004_e554e9`, `Tools\smoke_packaged.bat`, `-nullrhi`): the bench `Build\Windows\TestTrust.exe` opened `/Engine/Maps/Templates/Template_Default`, initialised and quit cleanly; 0 `Error:` and 0 `Warning:` lines in its log.
+- **The bench package was not rebuilt or touched by the media work.** Before the first Showcase job, a fingerprint of `Build\Windows\` was saved: a SHA-256 over every file's path, size and modification time (276 files), plus the SHA-256 of `TestTrust.exe` and the five pak/IoStore files. After all renders and captures, before the smoke, the whole fingerprint was identical. The smoke run itself writes into `Build\Windows\TestTrust\Saved\` (its log, `GameUserSettings.ini`, a crash-reporter ini: 277 files now), as every bench run does; the executable and the five pak files hash the same as before (checked again at the end of Stage B). The Showcase was packaged separately into the git-ignored `Build_Showcase\` (05 Part S).
