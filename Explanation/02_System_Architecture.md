@@ -260,7 +260,7 @@ run_bench.py (pinned to the P-cores) → packaged Binaries\Win64\TestTrust.exe, 
 | Workload | N = 1,000 agents, compute step 128 iterations, seed 1 | Game-thread bound near 5 ms in UE5-UpdateBudget's calibration; re-calibrated here in Phase 5 before any gate data |
 | Injected sizes | 0, 0.25, 0.5, 1.0 ms | The roadmap's sizes: 5%, 10% and 20% of a ~5 ms game thread |
 
-**Gate v2** (added 2026-12-21; fixed before any v2 data exists; v1 above is unchanged and its verdicts stand, `01` §6.5)
+**Gate v2** (added 2026-12-21; fixed before any v2 data exists; v1 above is unchanged and its verdicts stand, `01` §6.5). Implemented and self-tested; its batches were **not run**, so it has no measured result (`09` MP-3)
 
 | Setting | v2 value | Reasoning (from the v1 data, `09` S5) |
 |---|---|---|

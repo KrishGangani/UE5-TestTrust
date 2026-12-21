@@ -330,6 +330,16 @@ def pending(manifest: dict) -> list[dict]:
     return [m for m in manifest["mutants"] if m["fate"] is None or (m["fate"] == "error" and m["attempts"] < 2)]
 
 
+def stop_reason(manifest: dict) -> str:
+    """Why a batch ended when its time budget did not stop it. Every mutant pending at the start was run once, so a
+    mutant still pending now can only be an error with an attempt left."""
+    if pending(manifest):
+        return "errors left to retry in the next batch"
+    if any(m["fate"] == "error" for m in manifest["mutants"]):
+        return "remaining mutants are errors with no attempts left"
+    return "all mutants have a fate"
+
+
 def estimate_seconds(manifest: dict, baseline: dict) -> float:
     done = [m["build_s"] + m.get("test_s", 0.0) for m in manifest["mutants"] if m.get("build_s") is not None]
     return statistics.median(done) if done else baseline["build_s"] + baseline["test_s"] + 60.0
@@ -402,8 +412,7 @@ def cmd_batch(args) -> int:
         print(f"[mutate] {mutant['id']} {mutant['file']}:{mutant['line']} {mutant['operator']} "
               f"{mutant['original'][:30]!r}->{mutant['replacement'][:30]!r}: {mutant['fate']} "
               f"(build {mutant['build_s']} s, test {mutant['test_s']} s)", flush=True)
-    record["stopped"] = record["stopped"] or ("all mutants have a fate" if not pending(manifest)
-                                              else "remaining mutants are errors with no attempts left")
+    record["stopped"] = record["stopped"] or stop_reason(manifest)
     record["ended"] = dt.datetime.now().isoformat(timespec="seconds")
     record["seconds"] = round(time.perf_counter() - clock, 1)
     save(manifest)
@@ -529,6 +538,7 @@ def cmd_selftest(_args) -> int:
     ok = safety_selftest() and ok
     ok = patch_selftest() and ok
     ok = crash_selftest() and ok
+    ok = refusal_selftest() and ok
     print("selftest:", "ok" if ok else "FAILED")
     return 0 if ok else 1
 
@@ -595,74 +605,129 @@ def patch_selftest() -> bool:
     return ok
 
 
-# A child process that runs `batch` with Unreal replaced by fakes: the baseline is green, and each mutant's test run
-# either passes or, with CRASH set, kills the whole process (os._exit) after the mutated file was written and built,
-# exactly where a power cut, a queue timeout or a Ctrl+C would hit a real batch.
-CRASH_CHILD = """
+# A child process that runs `batch` with Unreal replaced by fakes: the build succeeds, the baseline's test run reports
+# TESTS passing tests, and each mutant's test run either passes or, with CRASH set, kills the whole process (os._exit)
+# after the mutated file was written and built, exactly where a power cut, a queue timeout or a Ctrl+C would hit a
+# real batch.
+FAKE_BATCH_CHILD = """
 import os, sys
 sys.path.insert(0, {tools!r})
 import tt_mutate
-crash = {crash!r}
+crash, tests = {crash!r}, {tests!r}
 def build(manifest, name):
     return {{"exit_code": 0, "seconds": 0.5, "compile_actions": 1, "compile_error": False}}
 def run_tests(manifest, name, timeout):
     if crash and not name.startswith("b"):
         os._exit(9)
-    report = {{"succeeded": 1, "succeededWithWarnings": 0, "failed": 0, "notRun": 0, "failed_tests": []}}
+    report = {{"succeeded": tests, "succeededWithWarnings": 0, "failed": 0, "notRun": 0, "failed_tests": []}}
     return {{"exit_code": 0, "seconds": 0.5, "report": report, "test_complete": True}}
 tt_mutate.build, tt_mutate.run_tests = build, run_tests
 sys.exit(tt_mutate.main(["batch", "--campaign", {campaign!r}]))
 """
+FAKE_SOURCE_PATH = "Source/M/Private/A.cpp"
+FAKE_SOURCE = "int F(int A)\r\n{\r\n\treturn A + 1;\r\n}\r\n"
+
+
+class FakeCampaign:
+    """A one-mutant campaign on a one-file CRLF "project" under Tools/_work, for the self-tests that run `batch` in a
+    child process with Unreal replaced by fakes. Used as a context manager, so every trace is removed afterwards."""
+
+    def __init__(self, campaign: str) -> None:
+        self.campaign = campaign
+        self.root = os.path.join(WORK_DIR, campaign)
+        self.target = os.path.join(self.root, "Proj", FAKE_SOURCE_PATH)
+        self.pristine = os.path.join(self.root, "_pristine", FAKE_SOURCE_PATH)
+        self.mutant = next(m for m in tt_mutants.generate(FAKE_SOURCE_PATH, FAKE_SOURCE, ("AOR",)))
+
+    def __enter__(self) -> "FakeCampaign":
+        self.cleanup()
+        for path in (self.target, self.pristine):
+            os.makedirs(os.path.dirname(path))
+            self.write(path, FAKE_SOURCE)
+        m = self.mutant
+        save({"campaign": self.campaign, "target": {}, "baselines": [], "batches": [],
+              "config": {"project_subdir": "Proj", "uproject": "Proj.uproject", "editor_target": "ProjEditor",
+                         "test_filter": "StartsWith:M"},
+              "mutants": [{"id": m.id, "file": m.file, "operator": m.operator, "line": m.line, "col": m.col,
+                           "start": m.start, "end": m.end, "original": m.original, "replacement": m.replacement,
+                           "fate": None, "attempts": 0}]})
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.cleanup()
+
+    def cleanup(self) -> None:
+        shutil.rmtree(self.root, ignore_errors=True)
+        shutil.rmtree(log_dir(self.campaign), ignore_errors=True)
+        if os.path.exists(manifest_path(self.campaign)):
+            os.remove(manifest_path(self.campaign))
+
+    @staticmethod
+    def write(path: str, text: str) -> None:
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+
+    def current(self) -> str:
+        with open(self.target, encoding="utf-8", newline="") as handle:   # the bytes, CRLF included
+            return handle.read()
+
+    def batch(self, crash: bool = False, tests: int = 1) -> int:
+        code = FAKE_BATCH_CHILD.format(tools=TOOLS_DIR, crash=crash, tests=tests, campaign=self.campaign)
+        return subprocess.run([sys.executable, "-I", "-c", code], capture_output=True).returncode
 
 
 def crash_selftest() -> bool:
     """Runner crash recovery (Phase 7), without Unreal: a batch killed after writing a mutated file leaves a readable
     manifest and the mutant still pending; the next batch restores the file first, then runs the mutant again."""
-    campaign = "_selftest_crash"
-    root = os.path.join(WORK_DIR, campaign)
-    shutil.rmtree(root, ignore_errors=True)
-    relative = "Source/M/Private/A.cpp"
-    source = "int F(int A)\r\n{\r\n\treturn A + 1;\r\n}\r\n"
-    for folder in (os.path.join(root, "Proj"), os.path.join(root, "_pristine")):
-        os.makedirs(os.path.dirname(os.path.join(folder, relative)))
-        with open(os.path.join(folder, relative), "w", encoding="utf-8", newline="") as handle:
-            handle.write(source)
-    mutant = next(m for m in tt_mutants.generate(relative, source, ("AOR",)))
-    manifest = {"campaign": campaign, "config": {"project_subdir": "Proj", "uproject": "Proj.uproject",
-                                                 "editor_target": "ProjEditor", "test_filter": "StartsWith:M"},
-                "target": {}, "baselines": [], "batches": [],
-                "mutants": [{"id": mutant.id, "file": relative, "operator": mutant.operator, "line": mutant.line,
-                             "col": mutant.col, "start": mutant.start, "end": mutant.end, "original": mutant.original,
-                             "replacement": mutant.replacement, "fate": None, "attempts": 0}]}
-    save(manifest)
-    target = os.path.join(root, "Proj", relative)
-
-    def current() -> str:
-        with open(target, encoding="utf-8", newline="") as handle:   # the bytes, CRLF included
-            return handle.read()
-
-    def child(crash: bool) -> int:
-        code = CRASH_CHILD.format(tools=TOOLS_DIR, crash=crash, campaign=campaign)
-        return subprocess.run([sys.executable, "-I", "-c", code], capture_output=True).returncode
-
-    try:
-        crashed = child(crash=True)
-        after_crash = load(campaign)          # must still be valid JSON: every save is atomic
-        left_mutated = current() == mutant.apply(source)
+    with FakeCampaign("_selftest_crash") as fake:
+        crashed = fake.batch(crash=True)
+        after_crash = load(fake.campaign)          # must still be valid JSON: every save is atomic
+        left_mutated = fake.current() == fake.mutant.apply(FAKE_SOURCE)
         ok = (crashed == 9 and left_mutated and after_crash["mutants"][0]["fate"] is None
               and after_crash["batches"][0].get("stopped") is None)   # an interrupted batch has no stop reason
-        resumed = child(crash=False)
-        final = load(campaign)
-        ok = ok and resumed == 0 and current() == source and final["mutants"][0]["fate"] == "survived" \
+        resumed = fake.batch()
+        final = load(fake.campaign)
+        ok = ok and resumed == 0 and fake.current() == FAKE_SOURCE and final["mutants"][0]["fate"] == "survived" \
             and len(final["batches"]) == 2 and final["batches"][1]["stopped"] == "all mutants have a fate"
-    finally:
-        shutil.rmtree(root, ignore_errors=True)
-        shutil.rmtree(log_dir(campaign), ignore_errors=True)
-        if os.path.exists(manifest_path(campaign)):
-            os.remove(manifest_path(campaign))
     if not ok:
         print("crash selftest: a killed batch did not recover", crashed, left_mutated)
     return ok
+
+
+def refusal_selftest() -> bool:
+    """The two refusals of 03 Phase 7 that need no Unreal to show.
+
+    1. A filter that matches no test: the baseline runs 0 tests, so the batch refuses (exit 3) and no mutant runs.
+       Without this, a typo in the filter would make every mutant "survive" a suite that never ran.
+    2. A file that changed since planning: the mutant's recorded text is no longer at its recorded offsets, so it is
+       never built. It becomes an error with the reason kept, is retried once by the next batch, and then stays an
+       error for the report (SC1 counts it); the file is left exactly as the pristine copy.
+    """
+    with FakeCampaign("_selftest_nofilter") as fake:
+        code = fake.batch(tests=0)
+        after = load(fake.campaign)
+        ok = (code == 3 and after["mutants"][0]["fate"] is None and after["mutants"][0]["attempts"] == 0
+              and after["batches"][0]["stopped"].startswith("baseline not green") and fake.current() == FAKE_SOURCE)
+    if not ok:
+        print("refusal selftest: a baseline with 0 tests was not refused", code)
+
+    with FakeCampaign("_selftest_changed") as fake:
+        changed = FAKE_SOURCE.replace("int F(int A)", "int F(int Amount)")   # shifts every later offset
+        fake.write(fake.pristine, changed)
+        codes = [fake.batch(), fake.batch(), fake.batch()]
+        after = load(fake.campaign)
+        mutant = after["mutants"][0]
+        ok_changed = (codes == [0, 0, 0] and mutant["fate"] == "error" and mutant["attempts"] == 2
+                      and "source changed since the mutant was planned" in mutant["detail"]
+                      and mutant["build_s"] == 0.0 and fake.current() == changed
+                      and [b["mutants_run"] for b in after["batches"]] == [1, 1, 0]
+                      and [b["stopped"] for b in after["batches"]] == [
+                          "errors left to retry in the next batch",
+                          "remaining mutants are errors with no attempts left",
+                          "remaining mutants are errors with no attempts left"])
+    if not ok_changed:
+        print("refusal selftest: a mutant planned on other text was not refused", codes)
+    return ok and ok_changed
 
 
 def main(argv: list[str]) -> int:

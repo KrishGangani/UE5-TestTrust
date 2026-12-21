@@ -16,7 +16,7 @@ Two kinds of batch live here: **mutation campaigns** (how many injected faults a
 1. **Packaged Development build only** (never PIE). The launcher engine can't build Test.
 2. **Fixed step** (`-deterministic -FPS=60`), real GPU, 1280×720 windowed, `-novsync`, `-nosound`, `-traceautostart=0`. The capture window is opened and closed by the game (`BenchStart` / `BenchEnd` CSV events from the `TestTrustProbe` plugin), never by a timer.
 3. **Pinned to the performance cores** (mask `0xFFFF` on this i7-14650HX; logical CPUs 0–15) and recorded in every environment record.
-4. **One discarded priming run per batch**, then interleaved runs with the configuration order rotated every round, so every configuration sits in every position equally often.
+4. **One discarded priming run per batch** (two in the gate v2 protocol), then interleaved runs with the configuration order rotated every round, so every configuration sits in every position equally often.
 5. **Statistics:** median, p95 and p99 per run (linear-interpolation percentiles), then the median across runs with [min–max]. The run is the sampling unit.
 6. **The environment is recorded with every batch** (below), automatically.
 
@@ -32,7 +32,7 @@ Two kinds of batch live here: **mutation campaigns** (how many injected faults a
 - **Batch id:** `YYYY-MM-DD_HHMMSS_<label>`, time-stamped so two batches never collide.
 - **Mutation campaign:** `<date>_<time>_mut-<config name>` → `Raw\<campaign>_manifest.json`, `Raw\<campaign>\<mutant id>_a<attempt>_{build.log, ubt.txt, test.log, engine.log}` (the automation report itself stays in the snapshot's `Saved\` folder; its numbers are in the manifest), `Summaries\<campaign>_summary.md`.
 - **Build-cost probe:** `<date>_<time>_buildcost` → `Raw\<batch>_manifest.json` and `Raw\<batch>_<step>.log`.
-- **Perf-gate runs (Phase 5):** `<batch>_<Config>_r<run>.csv` (+ `.log`), with `<Config>` = `X0`, `X025`, `X05`, `X10` (injected ms); `_r0_prime` is the discarded priming run.
+- **Perf-gate runs (Phase 5):** `<batch>_<Config>_r<run>.csv` (+ `.log`), with `<Config>` = `X0`, `X025`, `X05`, `X10` (injected ms on every frame) or `S4E16`, `S8E64` (spiky: 4 ms on every 16th frame, 8 ms on every 64th; exploratory only); `_r0_prime` is the discarded priming run, and `_r0_prime2` a second one (`run_bench.py --primes 2`, the gate v2 protocol).
 
 ## Environment record (written into every manifest)
 
@@ -70,6 +70,11 @@ Resolution (gate): 1280x720 windowed, default scalability, no VSync, no sound
 | `2026-11-21_060429_gate-eval4` | gate | S4: evaluation batch 4 of 4, priming + 8 rounds × `X0`/`X025`/`X05`/`X10` (`09` S4) | 33 of 33 valid; [summary](Summaries/2026-11-21_060429_gate-eval4_summary.md) |
 | `2026-11-21_s5` | gate evaluation | S5: `tt_gate.py evaluate`, stored baseline + the 4 evaluation batches (`09` S5) | TT false positives 15.6% (interleaved) / 3.1% (stored); detection 100% at 1.0 ms, 94% / 88% at 0.5 ms, 56% / 41% at 0.25 ms; SC5a, SC6 at 0.5 and 0.25 ms, and SC7 not met; [evaluation](Summaries/2026-11-21_s5_gate_evaluation.md) |
 | `2026-11-21_082400_s1check` | step check | Phase 7 code: builds, 16 tests, package, probe runs (`09` Phase 7) | 0 warnings; 16 of 16 tests |
-| `2026-11-21_082645_mut-sample-p7` | mutation | P7-1: deliberately killed at 150 s; the resume was cancelled (`09` Phase 7) | 2 stillborn as predicted; 20 mutants never run |
+| `2026-11-21_082645_mut-sample-p7` | mutation | P7-1: deliberately killed at 150 s (`09` Phase 7); resumed and finished on 2026-12-21 in batches 2–4 (`09` MP-1) | Batch 1: 2 stillborn as predicted. Final: 14 killed, 4 timeout, 2 stillborn, 2 survived (equivalent), 0 error; M1 100% after review; 2 of the 4 timeouts were predicted as kills; [summary](Summaries/2026-11-21_082645_mut-sample-p7_summary.md) |
 | `2026-11-21_082647_mut-edge-broken` | mutation | P7-2: a target that doesn't build | refused, exit 3, 0 mutants run |
 | `2026-11-21_082650_mut-edge-red-suite` | mutation | P7-3: a suite that isn't green | refused, exit 3, 0 mutants run |
+| `2026-12-21_125631_s1check` | step check | Mega-polish pass: the code as committed, both builds, 16 tests, package, two packaged probe runs (`09` MP-10) | 0 warnings, 0 errors; 16 of 16 tests; `BUILD SUCCESSFUL`; both runs 600 frames, `BenchStart` on frame 180, 0 log errors |
+| `2026-12-21_130836_polish-smoke` | gate (smoke) | Mega-polish pass: pipeline test of the changed `run_bench.py` and `tt_gate.py`, 2 priming + 4 rounds × `X0`/`S4E16`, short runs (`09`) | 10 of 10 valid; injected mean 0.247 ms in the spiky runs; hashes equal in all runs and equal to November's; not a gate result; [summary](Summaries/2026-12-21_130836_polish-smoke_summary.md), evaluations [k = 1](Summaries/2026-12-21_130836_polish-smoke-k1_gate_evaluation.md) and [k = 3](Summaries/2026-12-21_130836_polish-smoke-k3_gate_evaluation.md) |
+| `2026-12-21_133514_s1check` | step check | Mega-polish pass, final check after the last change (Python and docs only, so both targets up to date) (`09`) | 0 warnings, 0 errors; 16 of 16 tests; `BUILD SUCCESSFUL`; both runs 600 frames, 0 log errors |
+
+**Not run:** the gate v2 batches (`gate2-stored`, `gate2-eval1`–`8`) and the exploratory `spiky` batch planned in `09`. No file in this folder is a v2 result.

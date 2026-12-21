@@ -387,7 +387,7 @@ The remaining survivor is `fbd237213c`, the tie-break already reviewed as **equi
 | `031329_mut-updatebudget` (S7) | 39 | 14.0 s | 13.5–20.0 | 4.0 s | 1 each |
 | **All** | **106** | **13.9 s** | 11.4–60.8 | | |
 
-- Median **13.9 s** per `.cpp` mutant, against the 60 s target. Both long outliers are test launches, not builds: 60.8 s in S6 was an editor launch that had to start the shared Zen storage server (S6 above); 33.2 s in P4-R was the first mutant of that batch (launch 30.6 s, build 2.6 s), whose cause wasn't recorded, because the runner keeps each mutant's test report but not its editor log **[unverified cause]**.
+- Median **13.9 s** per `.cpp` mutant, against the 60 s target. Both long outliers are test launches, not builds: 60.8 s in S6 was an editor launch that had to start the shared Zen storage server (S6 above); 33.2 s in P4-R was the first mutant of that batch (launch 30.6 s, build 2.6 s): the one-time asset-registry scan of a fresh snapshot, 24.58 s (`AssetRegistryGather time 24.5826s` in that mutant's kept engine log, `Benchmarks\Raw\2026-11-21_014645_mut-sample\26b8b01f6c_a1_engine.log`, as P4-R above already says). *Corrected 2026-12-21: this line used to call the cause unrecorded; the log was there.*
 - **4 of 4 batches (100%)** finished inside their queue timeout, every one with "all mutants have a fate".
 
 **H6 (each mutant costs a full C++ rebuild and an editor start): the rebuild half is rejected, the editor-start half holds.** For `.cpp` mutants in a game module (M-S) and a plugin module (M-P1), every mutant compiled exactly one file (2–4 s); the editor launch (about 10 s) is real and sets the floor. Across 106 mutants that is about 14 s each, practical for suites of this size.
@@ -461,7 +461,7 @@ The plan above was cut short. The owner ended the project after P7-2 and P7-3, a
   - the killed batch has `stopped: null`;
   - the two finished mutants kept their fates: both `TotalPrice` AOR mutants are **stillborn** as predicted (builds 1.6 s and 1.5 s that failed to compile);
   - the third mutant was mid-run, and its file, `TTSampleEdgeCases.cpp`, was left mutated in the snapshot.
-- **P7-1 resume: not measured.** The batch that would restore that file and finish the other 20 mutants was cancelled, so the predicted real-build **timeout** fates and the closed gap's kill were never observed. Restore-then-resume after a kill is covered only by `crash_selftest` (a child process killed with `os._exit`, no Unreal), which passes.
+- **P7-1 resume: not measured.** The batch that would restore that file and finish the other 20 mutants was cancelled, so the predicted real-build **timeout** fates and the closed gap's kill were never observed. Restore-then-resume after a kill is covered only by `crash_selftest` (a child process killed with `os._exit`, no Unreal), which passes. *(Update 2026-12-21: the resume was run and finished in the mega-polish pass, MP-1 below.)*
 - **P7-2, a target that doesn't build** (`2026-11-21_082647_mut-edge-broken`, queue job `20261121_082714_98aaea`), **as predicted:** the baseline build failed (`fatal error C1189: #error`), `batch` exited **3** ("baseline not green"), and **0 of 8** mutants ran.
 - **P7-3, a suite that isn't green** (`2026-11-21_082650_mut-edge-red-suite`, queue job `20261121_082714_61fcc3`), **as predicted:**
   - the baseline built, and 1 of its 2 tests failed (`Expected ... to be 851, but it was 850`);
@@ -487,31 +487,117 @@ One queue job, `20261121_102254_179903`: **ok, exit 0, 31.9 s**.
 | SC6 | Detection 100% / ≥ 95% / ≥ 80% at 1.0 / 0.5 / 0.25 ms | ✅ at 1.0 ms; ❌ 93.8% / 87.5% at 0.5 ms; ❌ 56.2% / 40.6% at 0.25 ms | S5 |
 | SC7 | TT no worse than N1, N2, N3 on every rate | ❌ **not met** under either baseline | S5 |
 | SC8 | One decision ≤ 90 s | ✅ **met**: about 12 s | S5 |
-| Phase 7 | Real-build timeout fates; resume after a real kill | **not measured** (cancelled) | above |
-| Gate v2 | k = 3, median only, two priming runs | **not measured** (dropped by owner direction; no v2 data exists) | — |
+| Phase 7 | Real-build timeout fates; resume after a real kill | *(2026-11-21: not measured.)* ✅ **measured on 2026-12-21**: mega-polish pass, MP-1 | below |
+| Gate v2 | k = 3, median only, two priming runs | **not measured.** Implemented and fixed before data on 2026-12-21 (`85129c3`); its batches were not run | mega-polish pass, MP-3 |
 
 
 ---
 
-## Mega-polish finish (from 2026-12-21): every item left open at v1
+## Mega-polish pass (2026-12-21): what was open at v1, what was closed, what was left
 
-The project was closed early on 2026-11-21. This is the list of everything that was cut, left unmeasured, untested or marked unverified at that point, gathered from this file, `03`, `11`, `12` and the README. Each row is closed below with a real run, or its reason is stated.
+The project was closed early on 2026-11-21. This is the list of everything that was cut, left unmeasured, untested or marked unverified at that point, gathered from this file, `03`, `11`, `12` and the README.
 
-| # | Open at v1 | Where it was recorded | How it is closed |
-|---|---|---|---|
-| MP-1 | P7-1 never finished: the resume after a real kill, the two real-build **timeout** fates and the kill of the closed range gap were never observed | Phase 7 results; final table row "Phase 7" | The interrupted campaign `2026-11-21_082645_mut-sample-p7` is resumed as it was left (one file still mutated in its snapshot), in short batches. Its prediction is the one written on 2026-11-21, unchanged |
-| MP-2 | Two edge cases of `03` Phase 7 never ran: a file that changed since planning, and a filter that matches no test | `03` Phase 7 | Two self-tests without Unreal, and one real campaign with a filter that matches nothing (P7-4) |
-| MP-3 | **Gate v2** (k = 3, median only, two priming runs) was designed and never measured | final table row "Gate v2"; `11`; `12` | Fixed in code and in `02` §7 first, then measured on new batches (plan below) |
-| MP-4 | The spiky-injection exploratory batch of `01` §8 and `03` Phase 8 never ran | `03` Phase 8; `02` §12 limit 4 | One exploratory batch with two spiky configurations (plan below). Exploratory: no criterion depends on it |
-| MP-5 | Where a mutant's seconds go (UBT overhead, compile and link, editor start, tests) was never broken down | `03` Phase 8 | `Tools\tt_cost.py` reads the logs every campaign already kept; no new run is needed |
-| MP-6 | "Longer captures: untested **[unverified]**" | `11` | Measured on the captures themselves: the spread of the unchanged runs' medians when only the first 5, 10 or 20 s of each capture is used |
-| MP-7 | Three notes marked unverified or inferred: the cause of the first-run dip after a pause (S4); the 33.2 s first mutant of P4-R, which S8 calls unrecorded while P4-R explains it; `restore()`'s CRLF fix, inferred because no campaign had two batches | S2, S4, S8; `05` D4 | Each is checked against the logs or the new batches, and either confirmed with its evidence or left marked with what was tried |
-| MP-8 | Phase 9 (code review) was never written up | README phase table | A manual review of every source file; the weaknesses go into `07` and `11` |
-| MP-9 | `11` was a stub; the README, `03`, `12` and `Benchmarks\README.md` describe a cut project | those files | Rewritten from the results below |
-| MP-10 | The last build and test check is a month old | Final check | Both targets, all tests, package and packaged runs again, on the code as committed |
-| — | The demo video | README | Not part of this engineering pass (media is a later stage); stays open |
+**Scope.** While this pass was running, the owner narrowed it to a minimal goal: the project builds clean, its logic and its tests are correct, and the tests pass. Items that are not needed for that were stopped where they stood. They are marked **left open** below, and none of them has a result.
 
-### Gate v2: the plan and the prediction (written before any v2 run)
+| # | Open at v1 | State after this pass |
+|---|---|---|
+| MP-1 | P7-1 never finished: the resume after a real kill, the real-build **timeout** fates and the kill of the closed range gap were never observed | ✅ **closed**: the interrupted campaign was resumed as it was left and finished (below) |
+| MP-2 | Two edge cases of `03` Phase 7 never ran: a file that changed since planning, and a filter that matches no test | ✅ **closed without Unreal** by two self-tests (below). A real campaign with an empty filter was not run |
+| MP-3 | **Gate v2** (k = 3, median only, two priming runs) was designed and never measured | **Left open.** The rule, its batch design and its criteria are fixed in code and docs (commit `85129c3`) and covered by self-tests; its evaluation batches were **not run**. There is no v2 result |
+| MP-4 | The spiky-injection exploratory batch of `01` §8 and `03` Phase 8 never ran | **Left open.** `run_bench.py` has the two spiky configurations, and four short runs of one of them passed the pipeline test below; the exploratory batch itself was not run |
+| MP-5 | Where a mutant's seconds go (UBT overhead, compile and link, editor start, tests) was never broken down | **Left open** |
+| MP-6 | "Longer captures: untested **[unverified]**" (`11`) | **Left open**, still marked |
+| MP-7 | Three notes marked unverified or inferred: the cause of the first-run dip after a pause (S4); the 33.2 s first mutant of P4-R, which S8 called unrecorded; `restore()`'s CRLF fix, inferred because no campaign had two batches | **One closed:** the 33.2 s mutant's engine log was kept and shows the 24.58 s asset-registry scan (S8 corrected). The other two stay as marked: the resumed campaign's later batches recompiled the edge file once at their start, but that is the expected recompile of a file the previous batch's last mutant had just restored, so it says nothing about the CRLF case |
+| MP-8 | Phase 9 (code review) was never written up | **Partly closed:** a manual read of the runner, the gate tools, the probe and the workload. It found one real bug (the stop reason, below); the weaknesses are in `07` and `11` §3. No C++ change was needed |
+| MP-9 | `11` was a stub; the README, `03`, `12` and `Benchmarks\README.md` described a cut project | ✅ rewritten to this state |
+| MP-10 | The last build and test check was a month old | ✅ **closed** (below) |
+| — | The demo video | Not part of this pass |
+
+### MP-10 · The code as committed: builds, tests, package, packaged runs
+
+One queue job, `20261221_125236_eed9f9` (`Tools\run_checks.py s1`): **ok, exit 0, 230.1 s**. Batch `2026-12-21_125631_s1check`.
+
+| Check | Result |
+|---|---|
+| Editor target `TestTrustEditor`, Development | `Result: Succeeded`, UBT total 47.38 s (a real compile, not a no-op), **0 compiler warnings, 0 errors** |
+| Game target `TestTrust`, Development | `Result: Succeeded`, UBT total 34.30 s, **0 warnings, 0 errors** |
+| Automation tests `StartsWith:TestTrust` | **16 of 16 pass**, 0 failed, 0 not run; exit 0 |
+| Package (Development) | `BUILD SUCCESSFUL`; cook "Success - 0 error(s), 0 warning(s)" |
+| Packaged run `X10` (3 s + 10 s, 1.0 ms injected) | exit 0; 600 frames, finalised; `BenchStart` on frame 180, `BenchEnd` on frame 780; `Injected` median 1.0006 ms [1.0002–1.3261]; 0 log errors, 0 warnings. It was the first run of the fresh package and took 35.9 s of wall time (the first-run cost seen in F-7) |
+| Packaged run `X0` | exit 0; 600 frames; `BenchStart` 180, `BenchEnd` 780; no `Injected` column; 0 log errors, 0 warnings; 6.7 s |
+
+`GameThreadTime` median was 2.793 ms (`X10`) against 1.251 ms (`X0`), a difference of 1.54 ms where S1 measured 0.93 and 1.06 ms. One pair of 10 s runs on an empty map, with `X10` as the first run after packaging: it is recorded as measured and proves only that the window and the injector work. **No C++ file was changed in this pass**, so this is the build of the committed tree.
+
+### The changed gate scripts, end to end on one short real batch
+
+`run_bench.py` (`--primes`, the spiky configurations) and `tt_gate.py` (the v2 code path) were changed before the scope was narrowed, so they were tested on real runs: batch `2026-12-21_130836_polish-smoke`, queue job `20261221_130059_147fdd`, **ok, exit 0, 114.5 s**. `run_bench.py --configs X0,S4E16 --rounds 4 --primes 2 --warmup 3 --capture 10`, on the package built by the check above.
+
+- **10 of 10 runs valid** (600 frames each, finalised, `BenchEnd` present, 0 log errors), pinned to `0xFFFF`.
+- Two priming runs, named `…_X0_r0_prime` and `…_X0_r0_prime2`, both recorded as `priming: true`.
+- The spiky runs' command lines end with `-TTInjectMs=4.0 -TTInjectEvery=16`; the standard ones are as in v1. `Injected` mean 0.247 ms in all four spiky runs (4 ms on 37 or 38 of 600 frames), median 0.
+- What the spike does to one run, as four short runs show it (not a rate): the p95 was 8.95–9.18 ms against 5.86–6.66 ms unchanged, while the medians overlap (5.07–5.34 against 5.03–5.27 ms).
+- **Determinism across a rebuild:** start hash `0x7F189215` and end-state hash `0x5CA911B4` (329 state changes) in all 10 runs: the same values as S2's packaged 10 s runs in November, from a package rebuilt today from the same source.
+- `tt_gate.py decide` with three run names printed "median of 3 runs" and a verdict; with two names it refused; with a baseline manifest that contains injected runs it refused.
+- `tt_gate.py evaluate --k 1` and `--k 3` each wrote a report (`Benchmarks\Summaries\2026-12-21_130836_polish-smoke-k1_gate_evaluation.md`, `…-k3_…`), N3 included (it read the captures). **These are pipeline tests, not gate results:** 4 runs or 1 decision per configuration, with 10 s captures judged against November's 20 s stored baseline.
+
+### MP-1 · P7-1 resumed after the real kill
+
+**The state it was resumed from** (left on 2026-11-21 by the queue's kill at 150 s, checked again before the resume): batch 1 has no stop reason; 2 mutants have fates (both stillborn); `TTSampleEdgeCases.cpp` in the snapshot still held the third mutant, `while (!(Remaining > 0.0f))`, and differed from its pristine copy on that one line.
+
+**The resume:** `tt_mutate.py queue --campaign 2026-11-21_082645_mut-sample-p7 --batch-seconds 240`. Every batch ran the batch code as committed at `7d0b964` (only self-test code had been added in the working tree; the stop-reason fix of MP-2 came after the last batch). The prediction is the one written on 2026-11-21 (above), unchanged.
+
+| Batch | Queue job | Baseline | Mutants run | Stop reason | Wall time |
+|---|---|---|---|---|---|
+| 1 (2026-11-21) | killed by the queue at 150 s | green, 9 tests | 2 (both stillborn) | none (killed) | — |
+| 2 | `20261221_125050_44c9cf`, ok | green, 9 tests; test run 43.5 s (cause not investigated), so the test timeout was 3 × 43.5 = 130.6 s | 3: the mutant the kill interrupted (`23640b83ec`) run again first, then `c295d47fff`, `e49c2b7dc3` | time budget reached | 323.7 s |
+| 3 | `20261221_125614_f33b0e`, ok | green, 9 tests, 8.1 s; test timeout 120 s | 2 | time budget reached | 255.4 s |
+| 4 | `20261221_130438_2ab7a7`, ok | green, 9 tests, 8.1 s | 15 | all mutants have a fate | 161.0 s |
+
+Report: [`Summaries/2026-11-21_082645_mut-sample-p7_summary.md`](../Benchmarks/Summaries/2026-11-21_082645_mut-sample-p7_summary.md).
+
+**Result against the prediction:**
+
+| | Predicted (2026-11-21) | Measured |
+|---|---|---|
+| Fates | 16 killed, 2 timeout, 2 stillborn, 2 survived (equivalent), 0 crash, 0 error | **14 killed, 4 timeout**, 2 stillborn, 2 survived (the two reviewed as equivalent in P4-R), 0 crash, **0 error** |
+| M1 after review / before / naive | 100% / 90% / 90.9% | **100%** (18 of 18) / **90.0%** / **90.9%**: as predicted, because a *timeout* counts as detected |
+| The closed gap `62c038c366` (`<=` → `<` in `IsInRange`) | killed by `Range.ExactlyAtLimit` | ✅ **killed** |
+| Resume after the real kill | the first batch restores the left-over file and reruns the interrupted mutant | ✅ batch 2's baseline built and passed 9 of 9 on the restored file, and `23640b83ec` was the first mutant it ran |
+| Batches split by the budget | several, each but the last "time budget reached" | ✅ 3 batches, the last one "all mutants have a fate" |
+
+- **Two fates differ from the prediction.** `>` → `<=` (`e49c2b7dc3`) and the inverted `while` (`23640b83ec`) were predicted *killed* and came out *timeout* (130.8 s each). The first check of `Edge.TicksToDrain` fails, but `TestEqual` goes on, and the second case `(0.0, 0.25)` then never leaves the loop. The prediction was wrong; the scores are not affected. Explained in `05` B4 and `07`.
+- **The budget can be overrun by one mutant.** Batches 2 and 3 ran 323.7 s and 255.4 s on a 240 s budget: the runner checks the budget before each mutant with the median cost of the mutants already run, and a *timeout* mutant costs about 120–131 s. Batches 2–4 stayed well inside their queue timeout (budget + 1,200 s); batch 1 was killed on purpose, so it is not counted for SC3.
+- **SC1:** this campaign also ended with 0 *error* fates.
+
+### MP-2 · Two refusals as self-tests, and the bug the second one found
+
+`tt_mutate.py selftest` gained `refusal_selftest` (`05` D4). Both cases run `batch` in a child process with Unreal replaced by fakes, on a one-file CRLF project:
+
+| Case | What must happen | Result |
+|---|---|---|
+| The filter matches no test (the baseline reports 0 tests) | `batch` exits 3 with "baseline not green", the mutant is never attempted, the file is untouched | ✅ |
+| The file changed since planning (the pristine copy no longer has the mutant's text at its offsets) | The mutant is never built (`build_s` 0); it becomes an *error* with the reason kept; the next batch retries it once; a third batch runs nothing; the file stays as the pristine copy | ✅ for the fates. ❌ **for the stop reasons, which were the wrong way round** |
+
+**The bug:** batch 1 (the error has one attempt left) recorded "remaining mutants are errors with no attempts left", and batches 2 and 3 (no attempt left) recorded "all mutants have a fate". The code tested `not pending()`, and `pending()` is empty exactly when the errors are out of attempts. No fate and no score was affected, and no campaign so far had an *error* fate, so no committed manifest carries a wrong reason. **Fixed** with `stop_reason()`: "errors left to retry in the next batch", "remaining mutants are errors with no attempts left", or "all mutants have a fate" only when no mutant is an error. The self-test now checks the reasons of its three batches in order (retry, no attempts left, no attempts left); `crash_selftest` still checks "all mutants have a fate". Applied after the P7-1 campaign had finished, so every batch of that campaign ran the same runner.
+
+**A weakness found on the way and not fixed** (`07`): `tt_mutate.py queue` stops when a batch leaves as many mutants pending as it found, so when every pending mutant errors, the retry needs one more `queue` command.
+
+**Self-tests after the last change:** `tt_mutants.py --selftest`, `csv_stats.py --selftest`, `tt_gate.py selftest` and `tt_mutate.py selftest` (classification, scores, snapshot safety, patch path, crash recovery, refusals): all ok.
+
+### Final check after the last change (2026-12-21)
+
+One queue job, `20261221_133010_18b403` (`Tools\run_checks.py s1`): **ok, exit 0, 94.8 s**. Batch `2026-12-21_133514_s1check`. Only Python and docs changed after MP-10, so both targets were "Target is up to date": this confirms the tree that compiled for real in MP-10, not a new compile.
+
+| Check | Result |
+|---|---|
+| Editor and game targets, Development | `Result: Succeeded`, **0 compiler warnings, 0 errors** |
+| Automation tests `StartsWith:TestTrust` | **16 of 16** `Result={Success}`, 0 failed, 0 not run; `TEST COMPLETE. EXIT CODE: 0` |
+| Package (Development) | `BUILD SUCCESSFUL`; cook "Success - 0 error(s), 0 warning(s)" |
+| Packaged runs `X10` and `X0` (3 s + 10 s) | exit 0; 600 frames each, finalised; 0 log errors, 0 warnings; `Injected` median 1.0004 ms in `X10` |
+
+### Gate v2: the plan and the prediction (written before any v2 run; **the batches were then not run**)
+
+*Status: everything in this section was committed as `85129c3` before any v2 data could exist. The owner then narrowed the pass, and none of the batches below was submitted. The predictions are untested. The section stays as the pre-registration for whoever runs the batches; the parameters must not be changed before that.*
 
 **What is fixed, and where:** `01` §6.5 (criteria), `02` §7 (every parameter), `Tools\tt_gate.py` (`K_V2`, `V2_STATS`, `combine`, `candidates_v2`) and `Tools\run_bench.py` (`--primes`). This text, the code and those sections are committed together before the first v2 batch is submitted; the commit hash is recorded with the results.
 

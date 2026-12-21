@@ -137,6 +137,8 @@ Gate v1 missed SC5 (interleaved), SC6 at 0.5 and 0.25 ms, and SC7 (`09` S5). Tho
 | SC7-v2 | Better than the naive gates | False-positive rate ≤ that of N1, N2 and N3 with three runs, and equal or higher detection at every size |
 | SC8-v2 | Fast enough | One decision (three runs + analysis) ≤ **90 s** |
 
+**Status:** implemented (`Tools\tt_gate.py`, `run_bench.py --primes`), but its evaluation batches were **not run** in the 2026-12-21 pass, so SC5-v2 to SC8-v2 have **no verdict** (`09`, mega-polish pass, MP-3).
+
 **What v2 gives up, known before the data:** a regression that only makes some frames slower (a spike on a few percent of the frames) moves the p95 and not the median, so a median-only rule can't see it. The exploratory spiky batch (`09`) measures how much.
 
 ## 7. Measurement plan (summary; the full protocol is in `09_Testing_And_Benchmarks.md` and `Benchmarks/README.md`)

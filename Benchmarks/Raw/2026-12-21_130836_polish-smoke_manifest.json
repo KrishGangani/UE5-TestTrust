@@ -1,0 +1,818 @@
+{
+ "batch": "2026-12-21_130836_polish-smoke",
+ "environment": {
+  "date": "2026-12-21T13:08:36",
+  "engine": "5.8.4 (CL 58902052)",
+  "build_config": "Development (packaged)",
+  "compiler": "MSVC 14.44.35229, Windows SDK 10.0.22621.0",
+  "cpu": "Intel(R) Core(TM) i7-14650HX",
+  "gpus": "Intel(R) UHD Graphics (driver 32.0.101.7088); NVIDIA GeForce RTX 5070 Laptop GPU (driver 32.0.16.2147)",
+  "ram_gb": "31.6",
+  "os": "Microsoft Windows 11 Home Single Language build 26300",
+  "power_plan": "Power Scheme GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)",
+  "on_ac_power": true,
+  "cpu_affinity": "0xFFFF (performance cores only; hybrid CPU)",
+  "common_args": "-windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit",
+  "resolution": "1280x720 windowed, default scalability"
+ },
+ "settings": {
+  "configs": "X0,S4E16",
+  "rounds": 4,
+  "agents": 1000,
+  "work": 128,
+  "seed": 1,
+  "warmup": 3.0,
+  "capture": 10.0,
+  "cooldown": 3.0,
+  "label": "polish-smoke",
+  "primes": 2
+ },
+ "runs": [
+  {
+   "name": "2026-12-21_130836_polish-smoke_X0_r0_prime",
+   "config": "X0",
+   "inject_ms": 0.0,
+   "inject_every": 1,
+   "round": 0,
+   "position": 0,
+   "priming": true,
+   "exit_code": 0,
+   "wall_seconds": 7.7,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_X0_r0_prime",
+   "capture": "2026-12-21_130836_polish-smoke_X0_r0_prime.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.1735555,
+     "min": 4.4169,
+     "median": 4.940099999999999,
+     "p95": 6.842479999999999,
+     "p99": 7.106701,
+     "max": 8.8708
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.161958333333334,
+     "min": 4.4442,
+     "median": 4.92065,
+     "p95": 6.821105,
+     "p99": 7.151381,
+     "max": 8.4497
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 3.0776428333333334,
+     "min": 2.3895,
+     "median": 2.8632,
+     "p95": 4.69808,
+     "p99": 5.090133,
+     "max": 5.6542
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 3.0561043333333333,
+     "min": 2.6567,
+     "median": 2.9808000000000003,
+     "p95": 3.6958599999999997,
+     "p99": 4.051316,
+     "max": 4.2615
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_X0_r0_prime",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "0.0",
+    "ttinjectevery": "1",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 37.0 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_X0_r0_prime2",
+   "config": "X0",
+   "inject_ms": 0.0,
+   "inject_every": 1,
+   "round": 0,
+   "position": 0,
+   "priming": true,
+   "exit_code": 0,
+   "wall_seconds": 7.8,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_X0_r0_prime2",
+   "capture": "2026-12-21_130836_polish-smoke_X0_r0_prime2.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.111014166666666,
+     "min": 4.4177,
+     "median": 4.841,
+     "p95": 6.824444999999999,
+     "p99": 7.255463,
+     "max": 9.2715
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.100486166666667,
+     "min": 4.4528,
+     "median": 4.838900000000001,
+     "p95": 6.855485,
+     "p99": 7.141335,
+     "max": 8.2553
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 2.9619329999999997,
+     "min": 2.383,
+     "median": 2.72515,
+     "p95": 4.66838,
+     "p99": 4.934159,
+     "max": 5.1287
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 3.052569833333333,
+     "min": 2.6743,
+     "median": 2.9676,
+     "p95": 3.77453,
+     "p99": 3.9468119999999987,
+     "max": 5.1999
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_X0_r0_prime2",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "0.0",
+    "ttinjectevery": "1",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 35.8 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_X0_r1",
+   "config": "X0",
+   "inject_ms": 0.0,
+   "inject_every": 1,
+   "round": 1,
+   "position": 0,
+   "priming": false,
+   "exit_code": 0,
+   "wall_seconds": 7.8,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_X0_r1",
+   "capture": "2026-12-21_130836_polish-smoke_X0_r1.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.2065185,
+     "min": 4.5203,
+     "median": 5.0315,
+     "p95": 6.726914999999997,
+     "p99": 7.140339,
+     "max": 12.3636
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.194571666666667,
+     "min": 4.3914,
+     "median": 5.0342,
+     "p95": 6.657774999999998,
+     "p99": 7.056566999999999,
+     "max": 10.723
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 2.9472905,
+     "min": 2.4175,
+     "median": 2.80865,
+     "p95": 4.55834,
+     "p99": 4.903872,
+     "max": 7.2264
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 2.920011666666667,
+     "min": 2.6015,
+     "median": 2.8641500000000004,
+     "p95": 3.4093899999999997,
+     "p99": 3.8736099999999998,
+     "max": 4.2391
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_X0_r1",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "0.0",
+    "ttinjectevery": "1",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 34.3 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_S4E16_r1",
+   "config": "S4E16",
+   "inject_ms": 4.0,
+   "inject_every": 16,
+   "round": 1,
+   "position": 1,
+   "priming": false,
+   "exit_code": 0,
+   "wall_seconds": 7.8,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_S4E16_r1 -TTInjectMs=4.0 -TTInjectEvery=16",
+   "capture": "2026-12-21_130836_polish-smoke_S4E16_r1.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.6148655,
+     "min": 4.5689,
+     "median": 5.1189,
+     "p95": 9.031295,
+     "p99": 10.035159,
+     "max": 10.7076
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.604921166666666,
+     "min": 4.592,
+     "median": 5.1129,
+     "p95": 8.950254999999999,
+     "p99": 9.987794,
+     "max": 10.6348
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 2.986687,
+     "min": 2.4328,
+     "median": 2.7721999999999998,
+     "p95": 4.373719999999999,
+     "p99": 5.093734999999999,
+     "max": 5.3942
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 2.9813256666666668,
+     "min": 2.6618,
+     "median": 2.9486499999999998,
+     "p95": 3.35726,
+     "p99": 3.8219259999999995,
+     "max": 4.9736
+    },
+    "TestTrustProbe/GameThread/Injected": {
+     "n": 600,
+     "mean": 0.2466855,
+     "min": 0.0,
+     "median": 0.0,
+     "p95": 4.000105,
+     "p99": 4.0004,
+     "max": 4.001
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_S4E16_r1",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "4.0",
+    "ttinjectevery": "16",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 35.6 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_S4E16_r2",
+   "config": "S4E16",
+   "inject_ms": 4.0,
+   "inject_every": 16,
+   "round": 2,
+   "position": 0,
+   "priming": false,
+   "exit_code": 0,
+   "wall_seconds": 7.9,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_S4E16_r2 -TTInjectMs=4.0 -TTInjectEvery=16",
+   "capture": "2026-12-21_130836_polish-smoke_S4E16_r2.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.404730833333333,
+     "min": 4.609,
+     "median": 5.0881,
+     "p95": 9.040930000000001,
+     "p99": 9.538314,
+     "max": 10.1118
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.395786333333333,
+     "min": 4.5093,
+     "median": 5.07305,
+     "p95": 8.958845,
+     "p99": 9.452164999999999,
+     "max": 10.0505
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 2.8081845,
+     "min": 2.4468,
+     "median": 2.7428,
+     "p95": 3.16977,
+     "p99": 4.498607,
+     "max": 4.7226
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 2.8413435000000002,
+     "min": 2.5429,
+     "median": 2.7904999999999998,
+     "p95": 3.232535,
+     "p99": 3.817212,
+     "max": 4.0104
+    },
+    "TestTrustProbe/GameThread/Injected": {
+     "n": 600,
+     "mean": 0.24668516666666668,
+     "min": 0.0,
+     "median": 0.0,
+     "p95": 4.0002,
+     "p99": 4.000401,
+     "max": 4.0008
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_S4E16_r2",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "4.0",
+    "ttinjectevery": "16",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 35.4 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_X0_r2",
+   "config": "X0",
+   "inject_ms": 0.0,
+   "inject_every": 1,
+   "round": 2,
+   "position": 1,
+   "priming": false,
+   "exit_code": 0,
+   "wall_seconds": 7.8,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_X0_r2",
+   "capture": "2026-12-21_130836_polish-smoke_X0_r2.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.3608495000000005,
+     "min": 4.6812,
+     "median": 5.26305,
+     "p95": 6.062444999999999,
+     "p99": 6.896657,
+     "max": 8.8916
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.350501,
+     "min": 4.7209,
+     "median": 5.25645,
+     "p95": 6.008715,
+     "p99": 6.839837,
+     "max": 8.154
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 2.939833666666667,
+     "min": 2.493,
+     "median": 2.86975,
+     "p95": 3.39962,
+     "p99": 4.672232999999999,
+     "max": 5.1328
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 2.987388,
+     "min": 2.6681,
+     "median": 2.9730499999999997,
+     "p95": 3.37515,
+     "p99": 3.6881,
+     "max": 4.2353
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_X0_r2",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "0.0",
+    "ttinjectevery": "1",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 37.8 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_X0_r3",
+   "config": "X0",
+   "inject_ms": 0.0,
+   "inject_every": 1,
+   "round": 3,
+   "position": 0,
+   "priming": false,
+   "exit_code": 0,
+   "wall_seconds": 7.9,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_X0_r3",
+   "capture": "2026-12-21_130836_polish-smoke_X0_r3.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.292227333333334,
+     "min": 4.729,
+     "median": 5.2040500000000005,
+     "p95": 6.026104999999999,
+     "p99": 6.311748000000001,
+     "max": 8.5849
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.2824685,
+     "min": 4.748,
+     "median": 5.2033000000000005,
+     "p95": 5.941839999999999,
+     "p99": 6.222822,
+     "max": 8.4659
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 2.8819815,
+     "min": 2.4947,
+     "median": 2.8377499999999998,
+     "p95": 3.2298899999999997,
+     "p99": 3.453489,
+     "max": 4.738
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 2.9198195,
+     "min": 2.6092,
+     "median": 2.89985,
+     "p95": 3.29853,
+     "p99": 3.504222,
+     "max": 4.0768
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_X0_r3",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "0.0",
+    "ttinjectevery": "1",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 35.9 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_S4E16_r3",
+   "config": "S4E16",
+   "inject_ms": 4.0,
+   "inject_every": 16,
+   "round": 3,
+   "position": 1,
+   "priming": false,
+   "exit_code": 0,
+   "wall_seconds": 8.8,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_S4E16_r3 -TTInjectMs=4.0 -TTInjectEvery=16",
+   "capture": "2026-12-21_130836_polish-smoke_S4E16_r3.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.667168333333334,
+     "min": 4.707,
+     "median": 5.3435500000000005,
+     "p95": 9.282314999999999,
+     "p99": 9.752468,
+     "max": 11.532
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.657018,
+     "min": 4.7791,
+     "median": 5.34155,
+     "p95": 9.177514999999998,
+     "p99": 9.759975,
+     "max": 11.4721
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 3.0881203333333334,
+     "min": 2.5776,
+     "median": 3.03105,
+     "p95": 3.6244199999999993,
+     "p99": 4.031858,
+     "max": 5.1905
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 2.8823461666666668,
+     "min": 2.6108,
+     "median": 2.85815,
+     "p95": 3.267335,
+     "p99": 3.4155879999999996,
+     "max": 4.0204
+    },
+    "TestTrustProbe/GameThread/Injected": {
+     "n": 600,
+     "mean": 0.24669049999999998,
+     "min": 0.0,
+     "median": 0.0,
+     "p95": 4.0002,
+     "p99": 4.0005,
+     "max": 4.0017
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_S4E16_r3",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "4.0",
+    "ttinjectevery": "16",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 38.5 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_S4E16_r4",
+   "config": "S4E16",
+   "inject_ms": 4.0,
+   "inject_every": 16,
+   "round": 4,
+   "position": 0,
+   "priming": false,
+   "exit_code": 0,
+   "wall_seconds": 8.0,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_S4E16_r4 -TTInjectMs=4.0 -TTInjectEvery=16",
+   "capture": "2026-12-21_130836_polish-smoke_S4E16_r4.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.608671833333333,
+     "min": 4.7581,
+     "median": 5.3087,
+     "p95": 9.221665,
+     "p99": 9.734815,
+     "max": 10.1907
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.598828666666667,
+     "min": 4.6978,
+     "median": 5.2824,
+     "p95": 9.166739999999999,
+     "p99": 9.732354999999998,
+     "max": 10.2111
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 2.8335128333333333,
+     "min": 2.471,
+     "median": 2.78895,
+     "p95": 3.1980399999999998,
+     "p99": 3.4383549999999987,
+     "max": 4.7407
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 2.9259285,
+     "min": 2.6439,
+     "median": 2.90965,
+     "p95": 3.28116,
+     "p99": 3.4050029999999993,
+     "max": 3.9381
+    },
+    "TestTrustProbe/GameThread/Injected": {
+     "n": 600,
+     "mean": 0.24668583333333335,
+     "min": 0.0,
+     "median": 0.0,
+     "p95": 4.0002,
+     "p99": 4.0004,
+     "max": 4.0014
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_S4E16_r4",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "4.0",
+    "ttinjectevery": "16",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 35.8 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  },
+  {
+   "name": "2026-12-21_130836_polish-smoke_X0_r4",
+   "config": "X0",
+   "inject_ms": 0.0,
+   "inject_every": 1,
+   "round": 4,
+   "position": 1,
+   "priming": false,
+   "exit_code": 0,
+   "wall_seconds": 7.9,
+   "command": "\"D:\\UNREAL PORTFOLIO\\P03_TestTrust\\Build\\Windows\\TestTrust\\Binaries\\Win64\\TestTrust.exe\" -windowed -ResX=1280 -ResY=720 -nosound -unattended -traceautostart=0 -deterministic -FPS=60 -novsync -csvStartOnEvent=BenchStart -csvStopOnEvent=BenchEnd -TTProbe -TTExit -TTAgents=1000 -TTSeed=1 -TTWork=128 -TTWarmup=3.0 -TTCapture=10.0 -TTRunTag=2026-12-21_130836_polish-smoke_X0_r4",
+   "capture": "2026-12-21_130836_polish-smoke_X0_r4.csv",
+   "stats": {
+    "FrameTime": {
+     "n": 600,
+     "mean": 5.350739166666666,
+     "min": 4.8592,
+     "median": 5.28205,
+     "p95": 5.898409999999999,
+     "p99": 6.2706789999999994,
+     "max": 9.4423
+    },
+    "GameThreadTime": {
+     "n": 600,
+     "mean": 5.3401395,
+     "min": 4.8488,
+     "median": 5.27405,
+     "p95": 5.859735,
+     "p99": 6.139586,
+     "max": 8.6288
+    },
+    "RenderThreadTime": {
+     "n": 600,
+     "mean": 2.8756410000000003,
+     "min": 2.5386,
+     "median": 2.8491,
+     "p95": 3.19185,
+     "p99": 3.430765,
+     "max": 3.849
+    },
+    "GPUTime": {
+     "n": 600,
+     "mean": 2.9402641666666667,
+     "min": 2.6405,
+     "median": 2.9238,
+     "p95": 3.296305,
+     "p99": 3.489547,
+     "max": 3.6008
+    }
+   },
+   "frames": 600,
+   "finalised": true,
+   "events": {
+    "PSO": 2,
+    "TestTrustProbe/BenchEnd": 1
+   },
+   "metadata": {
+    "ttruntag": "2026-12-21_130836_polish-smoke_X0_r4",
+    "ttwarmup": "3.0",
+    "ttcapture": "10.0",
+    "ttinjectms": "0.0",
+    "ttinjectevery": "1",
+    "ttagents": "1000",
+    "ttseed": "1",
+    "ttwork": "128"
+   },
+   "log_errors": 0,
+   "log_warnings": 0,
+   "hashes": [
+    "Spawned 1000 agents (seed 1, work 128) in 37.8 ms; start-position hash 0x7F189215",
+    "End-state hash 0x5CA911B4 (329 state changes) at world time 13.016667 s"
+   ],
+   "problems": [],
+   "valid": true
+  }
+ ]
+}

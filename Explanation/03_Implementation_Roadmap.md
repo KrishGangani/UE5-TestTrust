@@ -13,6 +13,8 @@
 
 **Progress (2026-11-21):** Phases 1–3 ✅. Phase 4 ✅: F1–F3 (`09`, one queue job, re-run after the AndroidFileServer rule); F4 runner and self-tests; F4 runner smoke test P4-R: 14 of 14 fates as predicted, M1 = 91.7%, 12.1 s median per mutant. **Phase 5 ✅: S1–S8**, each committed with its checks (`09`): SC1, SC3, SC4 and SC8 met; SC5 met only against the stored baseline; SC6 met at 1.0 ms only; SC7 not met. Phase 6 ✅ (one explanation pass, `08` written). Phase 7: P7-2 and P7-3 as predicted; P7-1 cut short. The project was then finished by owner direction: gate v2, any further campaign and the demo video were dropped (`09`, final status).
 
+**Progress (2026-12-21, mega-polish pass, narrowed by the owner to "builds, works, tests pass"):** both targets 0 warnings, 16 of 16 tests, package and packaged runs ✅. Phase 7 ✅: P7-1 resumed after its real kill and finished; the two remaining edge cases (empty filter, file changed since planning) are self-tests. One runner bug fixed (the stop reason). Gate v2 is implemented and fixed before data, **not measured**. Still open from the table below: Phase 8's spiky batch and the runner's time breakdown, and the demo capture of Phase 10 (`09`, mega-polish pass).
+
 ## Phase 4: Foundation
 
 | Step | What gets built | How it is checked |
