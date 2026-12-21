@@ -121,6 +121,24 @@ Each hypothesis gets a measurement that can confirm or reject it.
 | SC7 | **Better than the naive gates** | TT's false-positive rate ≤ that of N1, N2 and N3, with equal or higher detection at every size. If not met, we report it and analyse why. No reframing |
 | SC8 | **Fast enough to use** | One gate decision (one run + analysis) ≤ **90 s**; the M-P1 mutation batch's total wall time is reported |
 
+### 6.5 Gate v2: criteria fixed before its data (added 2026-12-21)
+
+Gate v1 missed SC5 (interleaved), SC6 at 0.5 and 0.25 ms, and SC7 (`09` S5). Those verdicts stand. Gate v2 is the one change the v1 data pointed to (`11`), fixed in code and in `02` §7 before any v2 run exists, and judged on **new** batches only. It is a second gate with its own verdicts, not a re-count of v1.
+
+| ID | Rule | What changed from v1 |
+|---|---|---|
+| **TT v2** | One decision = **three** candidate runs. Flag if the **median of the three runs' median** `GameThreadTime` exceeds the baseline's median + max(0.10 ms, 3 × 1.4826 × MAD). The baseline values are single runs' medians, as in v1 | k = 3 instead of 1; the median only, no p95; two discarded priming runs per batch instead of one |
+| N1, N2, N3 (three runs) | The same naive rules, given the same three runs: the mean of the three means (N1, N2), the three runs' frames pooled (N3) | So SC7 compares rules that were given the same evidence |
+
+| # | Criterion | Threshold (the v1 thresholds, counted in decisions) |
+|---|---|---|
+| SC5-v2 | False positives | TT v2 flags **≤ 5%** of ≥ 30 unchanged decisions, (a) interleaved **and** (b) stored |
+| SC6-v2 | Detection | **100%** at +1.0 ms, **≥ 95%** at +0.5 ms, **≥ 80%** at +0.25 ms, per decision |
+| SC7-v2 | Better than the naive gates | False-positive rate ≤ that of N1, N2 and N3 with three runs, and equal or higher detection at every size |
+| SC8-v2 | Fast enough | One decision (three runs + analysis) ≤ **90 s** |
+
+**What v2 gives up, known before the data:** a regression that only makes some frames slower (a spike on a few percent of the frames) moves the p95 and not the median, so a median-only rule can't see it. The exploratory spiky batch (`09`) measures how much.
+
 ## 7. Measurement plan (summary; the full protocol is in `09_Testing_And_Benchmarks.md` and `Benchmarks/README.md`)
 
 **Mutation runs**

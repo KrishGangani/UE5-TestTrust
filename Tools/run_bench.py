@@ -7,7 +7,8 @@ Copied and adapted from UE5-UpdateBudget's Tools/run_bench.py (commit b890bc6). 
 What one batch does:
   1. Pins this process to the performance cores (every game it starts inherits the mask) and records the environment,
      including the mask Windows actually applied.
-  2. One discarded PRIMING run (the first config), so file, driver and PSO caches are warm.
+  2. --primes discarded PRIMING runs of the first config (default 1; gate v2 uses 2), so file, driver and PSO caches
+     are warm.
   3. --rounds rounds; in round r the config order is rotated by r, so with k configs and a multiple of k rounds every
      config sits in every position equally often (thermal drift spreads over all configs).
   4. Each run: deletes GameUserSettings.ini, launches the REAL game exe directly (exit code and kill are reliable),
@@ -15,7 +16,9 @@ What one batch does:
      <batch>_<Config>_r<round>.<ext> (never overwriting), and records per-run statistics in the manifest.
   5. A run is valid only if it exited 0, its capture is finalised with exactly the expected number of frames and
      contains BenchEnd, and the log has no errors. Invalid runs are kept in the manifest and never judged.
-Configurations: X0 (nothing injected), X025, X05, X10 (0.25 / 0.5 / 1.0 ms of game-thread spin per frame).
+Configurations: X0 (nothing injected), X025, X05, X10 (0.25 / 0.5 / 1.0 ms of game-thread spin per frame), and two
+spiky ones for the exploratory batch only: S4E16 (4 ms on every 16th frame: the same 0.25 ms per frame on average as
+X025, in 6.25% of the frames) and S8E64 (8 ms on every 64th frame: 0.125 ms on average, in 1.6% of the frames).
 """
 from __future__ import annotations
 
@@ -41,7 +44,8 @@ EXE, SAVED, COMMON_ARGS = tt_common.PACKAGED_EXE, tt_common.PACKAGED_SAVED, tt_c
 RAW_DIR = os.path.join(PROJECT_DIR, "Benchmarks", "Raw")
 SUMMARY_DIR = os.path.join(PROJECT_DIR, "Benchmarks", "Summaries")
 STARTUP_MARGIN_SECONDS = 180.0
-CONFIGS = {"X0": 0.0, "X025": 0.25, "X05": 0.5, "X10": 1.0}   # injected game-thread milliseconds per frame
+# Injected game-thread cost: (milliseconds, on every N-th frame). N = 1 is the sustained regression the criteria use.
+CONFIGS = {"X0": (0.0, 1), "X025": (0.25, 1), "X05": (0.5, 1), "X10": (1.0, 1), "S4E16": (4.0, 16), "S8E64": (8.0, 64)}
 COLUMNS = csv_stats.DEFAULT_COLUMNS
 
 
@@ -54,7 +58,9 @@ def unique_path(path: str) -> str:
 
 def launch(name: str, config: str, args) -> tuple[str, int | None, float, float]:
     """Starts one run and waits for it. Returns (command, exit code or None on timeout, start time, wall seconds)."""
-    inject = f" -TTInjectMs={CONFIGS[config]}" if CONFIGS[config] > 0 else ""
+    milliseconds, every = CONFIGS[config]
+    inject = f" -TTInjectMs={milliseconds}" if milliseconds > 0 else ""
+    inject += f" -TTInjectEvery={every}" if every > 1 else ""
     command = (f'"{EXE}" {COMMON_ARGS} -TTAgents={args.agents} -TTSeed={args.seed} -TTWork={args.work} '
                f'-TTWarmup={args.warmup} -TTCapture={args.capture} -TTRunTag={name}{inject}')
     gus = os.path.join(SAVED, "Config", "Windows", "GameUserSettings.ini")
@@ -136,15 +142,17 @@ def write_summary(batch: str, environment: dict, records: list[dict]) -> str:
         return f"{statistics.median(values):.3f} [{min(values):.3f}-{max(values):.3f}]" if values else "n/a"
 
     lines = [f"# Gate batch {batch}", "", "Each cell: median across valid runs of each run's statistic, then [min-max].", "",
-             "| Config | Valid runs | GameThreadTime median (ms) | GameThreadTime p95 (ms) | FrameTime median (ms) | Injected median (ms) |",
-             "|---|---|---|---|---|---|"]
+             "| Config | Valid runs | GameThreadTime median (ms) | GameThreadTime p95 (ms) | FrameTime median (ms) | "
+             "Injected median (ms) | Injected mean (ms) |",
+             "|---|---|---|---|---|---|---|"]
     for config in CONFIGS:
         group = [r for r in records if r["config"] == config and not r["priming"] and r.get("valid")]
         if not group:
             continue
         lines.append(f"| {config} | {len(group)} | {cell(group, 'GameThreadTime', 'median')} | "
                      f"{cell(group, 'GameThreadTime', 'p95')} | {cell(group, 'FrameTime', 'median')} | "
-                     f"{cell(group, 'TestTrustProbe/GameThread/Injected', 'median')} |")
+                     f"{cell(group, 'TestTrustProbe/GameThread/Injected', 'median')} | "
+                     f"{cell(group, 'TestTrustProbe/GameThread/Injected', 'mean')} |")
     invalid = [r["name"] for r in records if not r.get("valid")]
     lines += ["", f"Invalid runs (never judged): {invalid or 'none'}.", "",
               f"Raw files: `Benchmarks/Raw/{batch}_*`; environment and per-run statistics in `{batch}_manifest.json`.",
@@ -167,7 +175,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--capture", type=float, default=20.0)
     parser.add_argument("--cooldown", type=float, default=3.0)
     parser.add_argument("--label", default="gate")
-    parser.add_argument("--no-prime", action="store_true")
+    parser.add_argument("--primes", type=int, default=1, help="discarded priming runs before round 1 (gate v2: 2)")
     args = parser.parse_args(argv)
 
     configs = [c.strip() for c in args.configs.split(",") if c.strip()]
@@ -194,12 +202,13 @@ def main(argv: list[str]) -> int:
     expected_frames = round(args.capture * 60)
     records: list[dict] = []
 
-    def run(config: str, round_index: int, position: int, priming: bool = False) -> None:
-        name = f"{batch}_{config}_r{round_index}" + ("_prime" if priming else "")
+    def run(config: str, round_index: int, position: int, priming: int = 0) -> None:
+        # Priming runs are r0: the first keeps the v1 name "_r0_prime", a second one is "_r0_prime2".
+        name = f"{batch}_{config}_r{round_index}" + ("_prime" + (str(priming) if priming > 1 else "") if priming else "")
         command, exit_code, started, wall = launch(name, config, args)
-        record = {"name": name, "config": config, "inject_ms": CONFIGS[config], "round": round_index,
-                  "position": position, "priming": priming, "exit_code": exit_code, "wall_seconds": round(wall, 1),
-                  "command": command}
+        record = {"name": name, "config": config, "inject_ms": CONFIGS[config][0], "inject_every": CONFIGS[config][1],
+                  "round": round_index, "position": position, "priming": bool(priming), "exit_code": exit_code,
+                  "wall_seconds": round(wall, 1), "command": command}
         record.update(collect(name, started))
         record["problems"] = problems(record, expected_frames)
         record["valid"] = not record["problems"]
@@ -211,8 +220,8 @@ def main(argv: list[str]) -> int:
               + ("  [PRIMING, discarded]" if priming else ""), flush=True)
         time.sleep(args.cooldown)
 
-    if not args.no_prime:
-        run(configs[0], 0, 0, priming=True)
+    for prime in range(1, args.primes + 1):
+        run(configs[0], 0, 0, priming=prime)
     for round_index in range(1, args.rounds + 1):
         rotation = (round_index - 1) % len(configs)
         for position, config in enumerate(configs[rotation:] + configs[:rotation]):

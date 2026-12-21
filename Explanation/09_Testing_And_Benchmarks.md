@@ -489,3 +489,62 @@ One queue job, `20261121_102254_179903`: **ok, exit 0, 31.9 s**.
 | SC8 | One decision ≤ 90 s | ✅ **met**: about 12 s | S5 |
 | Phase 7 | Real-build timeout fates; resume after a real kill | **not measured** (cancelled) | above |
 | Gate v2 | k = 3, median only, two priming runs | **not measured** (dropped by owner direction; no v2 data exists) | — |
+
+
+---
+
+## Mega-polish finish (from 2026-12-21): every item left open at v1
+
+The project was closed early on 2026-11-21. This is the list of everything that was cut, left unmeasured, untested or marked unverified at that point, gathered from this file, `03`, `11`, `12` and the README. Each row is closed below with a real run, or its reason is stated.
+
+| # | Open at v1 | Where it was recorded | How it is closed |
+|---|---|---|---|
+| MP-1 | P7-1 never finished: the resume after a real kill, the two real-build **timeout** fates and the kill of the closed range gap were never observed | Phase 7 results; final table row "Phase 7" | The interrupted campaign `2026-11-21_082645_mut-sample-p7` is resumed as it was left (one file still mutated in its snapshot), in short batches. Its prediction is the one written on 2026-11-21, unchanged |
+| MP-2 | Two edge cases of `03` Phase 7 never ran: a file that changed since planning, and a filter that matches no test | `03` Phase 7 | Two self-tests without Unreal, and one real campaign with a filter that matches nothing (P7-4) |
+| MP-3 | **Gate v2** (k = 3, median only, two priming runs) was designed and never measured | final table row "Gate v2"; `11`; `12` | Fixed in code and in `02` §7 first, then measured on new batches (plan below) |
+| MP-4 | The spiky-injection exploratory batch of `01` §8 and `03` Phase 8 never ran | `03` Phase 8; `02` §12 limit 4 | One exploratory batch with two spiky configurations (plan below). Exploratory: no criterion depends on it |
+| MP-5 | Where a mutant's seconds go (UBT overhead, compile and link, editor start, tests) was never broken down | `03` Phase 8 | `Tools\tt_cost.py` reads the logs every campaign already kept; no new run is needed |
+| MP-6 | "Longer captures: untested **[unverified]**" | `11` | Measured on the captures themselves: the spread of the unchanged runs' medians when only the first 5, 10 or 20 s of each capture is used |
+| MP-7 | Three notes marked unverified or inferred: the cause of the first-run dip after a pause (S4); the 33.2 s first mutant of P4-R, which S8 calls unrecorded while P4-R explains it; `restore()`'s CRLF fix, inferred because no campaign had two batches | S2, S4, S8; `05` D4 | Each is checked against the logs or the new batches, and either confirmed with its evidence or left marked with what was tried |
+| MP-8 | Phase 9 (code review) was never written up | README phase table | A manual review of every source file; the weaknesses go into `07` and `11` |
+| MP-9 | `11` was a stub; the README, `03`, `12` and `Benchmarks\README.md` describe a cut project | those files | Rewritten from the results below |
+| MP-10 | The last build and test check is a month old | Final check | Both targets, all tests, package and packaged runs again, on the code as committed |
+| — | The demo video | README | Not part of this engineering pass (media is a later stage); stays open |
+
+### Gate v2: the plan and the prediction (written before any v2 run)
+
+**What is fixed, and where:** `01` §6.5 (criteria), `02` §7 (every parameter), `Tools\tt_gate.py` (`K_V2`, `V2_STATS`, `combine`, `candidates_v2`) and `Tools\run_bench.py` (`--primes`). This text, the code and those sections are committed together before the first v2 batch is submitted; the commit hash is recorded with the results.
+
+**How the code was checked without v2 data:**
+- `tt_gate.py selftest` (synthetic runs with a known answer, `05` G2).
+- The v1 tables are unchanged by the refactoring: `evaluate` on the S5 batches gives the same counts for TT, N1, N2 and N3 in both conditions as the v1 script at `7d0b964`, cell by cell.
+- The new `TT-median` row reproduces the exploratory re-count already printed in S5 above: (a) 2/32 false positives, 12/32 at 0.25 ms; (b) 1/32, 13/32.
+- The k = 3 code path was run once on the four v1 batches as a pipeline test. They have 8 rounds, so only rounds 1–3 and 4–6 form decisions: 8 per configuration, with one priming run and 5–8 baseline runs, which is not the v2 protocol. It gave TT 0/8 false positives under both baselines and 4/8 (a) and 3/8 (b) at 0.25 ms. **No v2 parameter was changed after seeing it**; it is the basis of the prediction below, not a result.
+
+**The batches** (the same packaged build for all of them: the one produced by today's check job, MP-10; every batch is its own queue job, so other projects' jobs run in between, as in v1):
+
+| Batch label | Command | Runs |
+|---|---|---|
+| `gate2-stored` | `run_bench.py --configs X0 --rounds 10 --primes 2` | 2 priming + 10 × `X0` |
+| `gate2-eval1` … `gate2-eval8` | `run_bench.py --configs X0,X025,X05,X10 --rounds 12 --primes 2` | 2 priming + 48 each: 96 runs and 32 decisions per configuration in total |
+| `spiky` (exploratory, MP-4) | `run_bench.py --configs X0,X025,S4E16,S8E64 --rounds 8 --primes 2` | 2 priming + 32: 8 runs per configuration |
+
+Everything else is the v1 protocol unchanged: N = 1,000, W = 128, seed 1, 5 s warm-up, 20 s capture, 3 s cool-down, pinned to `0xFFFF`.
+
+**Evaluation commands** (fixed now):
+- v2: `tt_gate.py evaluate --k 3 --stored <gate2-stored> --batches <gate2-eval1..8> --label <date>_v2`.
+- Replication of v1 on the new runs: the same command with `--k 1` and label `<date>_v2runs-k1`. It also prints `TT-median`, so the effects of dropping the p95 and of three runs can be read separately. It does not change any v1 verdict.
+- Spiky: `tt_gate.py evaluate --k 1 --stored <gate2-stored> --batches <spiky> --label <date>_spiky`.
+
+**Prediction:**
+
+| Criterion | Prediction | Why |
+|---|---|---|
+| SC5-v2 (false positives ≤ 5%) | **met** under (a) and (b): 0–1 of 32 | The v1 false positives came from the p95, which v2 doesn't use, and a median of three removes single odd runs |
+| SC6-v2 at 1.0 ms | **met**, 32/32 | v1 already had 100% |
+| SC6-v2 at 0.5 ms | **uncertain**, 28–32 of 32; met only if at most one decision is missed | v1 single runs: 88–94% |
+| SC6-v2 at 0.25 ms | **not met**: about half | 0.25 ms is about the size of the 3 × MAD limit when unchanged runs spread over 0.2–0.7 ms; three runs narrow the candidate, not the baseline's spread |
+| SC7-v2 | **not met** | With no false-positive problem left, the naive rules' lower limits will still flag more of the 0.25 ms runs |
+| SC8-v2 (≤ 90 s) | **met**: about 40 s | Three runs of about 12 s plus the analysis |
+| Two priming runs | The round-1 dip of v1 batches 1 and 3 becomes smaller, not zero | It looked like machine state after an idle gap, which two short runs only partly change |
+| Spiky batch | `S4E16` (6.25% of frames): flagged by v1's p95 half in most runs and by `TT-median` in few. `S8E64` (1.6% of frames): missed by both | The p95 moves only when more than 5% of the frames are slow; the median moves only with the typical frame |

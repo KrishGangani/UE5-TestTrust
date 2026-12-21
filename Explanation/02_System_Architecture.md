@@ -123,9 +123,9 @@ D:\UNREAL PORTFOLIO\P03_TestTrust\
 
 | Piece | Responsibility |
 |---|---|
-| `run_bench.py` (adapted copy) | Packaged runs, pinned to the P-cores, interleaved with the configuration order rotated every round, one priming run, environment record, raw files moved into `Benchmarks/Raw/` with a manifest |
+| `run_bench.py` (adapted copy) | Packaged runs, pinned to the P-cores, interleaved with the configuration order rotated every round, one priming run (two for v2, `--primes`), environment record, raw files moved into `Benchmarks/Raw/` with a manifest |
 | `csv_stats.py` (copy) | Per-run median, p95, p99 (linear interpolation), dropping the CSV's two trailing rows |
-| `tt_gate.py` | Rules TT, N1, N2, N3 (`01` §6.2) as pure functions of per-run statistics (and, for N3, frames); a `decide` command for one candidate; an `evaluate` command that computes false-positive and detection rates over a batch with known truth |
+| `tt_gate.py` | Rules TT, N1, N2, N3 (`01` §6.2) as pure functions of per-run statistics (and, for N3, frames); a `decide` command for one candidate (one run for v1, three for v2); an `evaluate` command that computes false-positive and detection rates over batches with known truth (`--k 3` for v2). A v2 candidate is built by `combine()` in the shape of a run, so the same rule functions judge it |
 
 ### 4.4 Sample module (`TestTrustSample`, written in Phase 4)
 
@@ -255,10 +255,25 @@ run_bench.py (pinned to the P-cores) → packaged Binaries\Win64\TestTrust.exe, 
 | Metric | `GameThreadTime`, per-run median **and** p95 | Gameplay cost lives on the game thread; the median catches shifts, the p95 catches broader slowdowns |
 | Baseline size m | 10 runs for the stored baseline (condition b). Under (a), the batch's other `X0` runs: 7 for an `X0` candidate (left out of its own baseline), 8 for an injected one | Enough for a robust centre and spread; about 7 minutes of queue time. Under (a) the size follows from the 8-round batches of `01` §7; it is stated here before any gate data (code review, S3) |
 | Rule | median + max(0.10 ms, 3 × 1.4826 × MAD) | Robust three-sigma limit; 0.10 ms floor = 0.6% of a 60 fps frame, below the smallest injected size |
-| Candidate runs k | 1 | The success criteria judge single runs. k = 3 (median of three) is a possible extension, not implemented in v1 (`11`) |
+| Candidate runs k | 1 | The success criteria judge single runs. k = 3 (median of three) is gate v2, below |
 | Run length | 5 s warm-up + 20 s capture (1,200 frames at the fixed 60 fps) | A 1,200-frame median is stable; a short run keeps 128-run evaluations inside a few queue batches |
 | Workload | N = 1,000 agents, compute step 128 iterations, seed 1 | Game-thread bound near 5 ms in UE5-UpdateBudget's calibration; re-calibrated here in Phase 5 before any gate data |
 | Injected sizes | 0, 0.25, 0.5, 1.0 ms | The roadmap's sizes: 5%, 10% and 20% of a ~5 ms game thread |
+
+**Gate v2** (added 2026-12-21; fixed before any v2 data exists; v1 above is unchanged and its verdicts stand, `01` §6.5)
+
+| Setting | v2 value | Reasoning (from the v1 data, `09` S5) |
+|---|---|---|
+| Candidate runs k | **3**, judged as one decision by the median of their per-run medians | One 20 s run's median moved 0.2–0.7 ms inside a batch. The median of three runs ignores one slow or fast run entirely. Three runs cost about 36 s, still inside SC8's 90 s |
+| Statistic | per-run **median** `GameThreadTime` only (`V2_STATS`) | All five interleaved false positives of v1 involved the p95: one run's slowest 60 frames move more than seven baseline runs predict. Cost, known up front: a spike on a few percent of the frames is invisible to it (`12` limit, exploratory spiky batch in `09`) |
+| Limit | unchanged: baseline median + max(0.10 ms, 3 × 1.4826 × MAD), from **single** baseline runs' medians | Not re-fitted. A limit computed from single runs is wider than the spread of a median of three, so it errs towards fewer false positives; no second parameter is introduced |
+| Priming runs | **2** discarded runs per batch (`run_bench.py --primes 2`) | The first measured runs after an idle gap were 0.2–0.7 ms faster in v1 batches 1 and 3; one priming run didn't remove it |
+| Evaluation batches | 12 rounds × `X0`/`X025`/`X05`/`X10`, rotated, so every configuration sits in every position three times; **8 batches** = 96 runs and **32 decisions** per configuration | SC5 needs ≥ 30 unchanged decisions, and each decision uses three runs |
+| Decisions | Per batch and configuration, the runs of rounds 1–3, 4–6, 7–9 and 10–12 (`candidates_v2`). Fixed by the round numbers, so nothing about the data can influence the grouping. A group that lost a run (an invalid run) is dropped, never refilled | Consecutive rounds are what a real gate would do: run the candidate three times in a row |
+| Baseline (a), interleaved | The batch's `X0` runs that are not in the decision: 9 for an `X0` decision, 12 for an injected one | Same leave-out rule as v1, at about the stored baseline's size |
+| Baseline (b), stored | A new batch of 10 `X0` runs (2 priming runs first), captured before the evaluation batches, on the same packaged build | As v1 |
+| Naive rules | N1, N2, N3 with the same three runs: mean of the three means (N1, N2), pooled frames (N3); reference run under (a) = the last `X0` run before the decision's last run that is not one of its own | SC7-v2 compares rules that were given the same evidence |
+| Workload, run length, injected sizes, command line | unchanged from v1 | Only the gate changes, so v1 and v2 are comparable; the single-run rules are also re-counted on the new runs as a replication of S5 |
 
 ## 8. Lifetime and safety rules
 
