@@ -24,7 +24,7 @@ Two kinds of batch live here: **mutation campaigns** (how many injected faults a
 
 | Folder | What goes in it | Rule |
 |---|---|---|
-| `Raw\` | One `<batch>_manifest.json` per batch or campaign (committed); CSV captures, logs, UBT logs, (git-ignored; per-campaign logs in `Raw\<campaign>\`) | **Never edited.** Anything re-processed goes to `Summaries\`. Cited raw batches are attached as `<batch>_raw.zip` to this repository's Releases page |
+| `Raw\` | One `<batch>_manifest.json` per batch or campaign (committed); CSV captures, logs, UBT logs, (git-ignored; per-campaign logs in `Raw\<campaign>\`) | **Never edited.** Anything re-processed goes to `Summaries\`. The captures of the v1 batches (up to 2026-11-21) are in `P03_TestTrust_raw_benchmarks.zip` on this repository's **Releases** page (`raw-data-v1`); the captures of later batches stay on the author's PC |
 | `Summaries\` | Mutation reports (`<campaign>_summary.md`), gate tables and charts | Each summary names the batch it was computed from |
 
 ## File naming
